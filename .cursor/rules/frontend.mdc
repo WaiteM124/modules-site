@@ -1,15 +1,18 @@
 ---
-description: Frontend engineering standards
-globs: "**/*.ts,**/*.tsx,**/*.css,**/*.js,**/*.jsx
+description: Astro, Tailwind, and visual design rules for the gallery UI
+globs: "src/**/*.astro,src/**/*.css,src/components/**,src/layouts/**,src/pages/**"
 alwaysApply: false
 ---
 
-# Frontend standards
+# Frontend and design rules
 
-Canonical detail: `AGENTS.md`.
+Canonical detail: `AGENTS.md` → "Design rules".
 
-- Prefer TypeScript, typed boundaries, and the existing layout of the frontend workspace when one exists.
-- Do not invent latency, cost, or quality numbers in the UI; display only values the backend actually returned.
-- Do not log secrets, tokens, or personal data to the browser console in production paths.
-- Before finishing: run the project's typecheck and build (for example `npm run typecheck` and `npm run build` from the frontend workspace).
-- Do not add a separate frontend CI workflow unless the project has already outgrown the default jobs.
+- Reference: Nonotak Studio. Full-bleed, 2px-gutter grid, uniform 4:5 tiles, no ornamental chrome.
+- Copy is objective and catalogue-like: no hype, slogans, emoji, or decorative icons.
+- Theme toggle is the plain text `L / D` (active = ink + underline, inactive = muted). **Never sun/moon icons or SVGs.** `tests/theme-toggle.test.ts` enforces this.
+- Colours only through the palette variables (`bg-canvas`, `bg-surface`, `text-ink`, `text-muted`, `hairline-t`/`hairline-b`). Do not add hex values outside `src/styles/global.css`.
+- Inter for titles/text; `font-mono` (IBM Plex Mono) for codes, dimensions, dates, and spec values.
+- Video: tiles are `muted loop playsinline`, lazily loaded, and only play on hover/focus; honour `prefers-reduced-motion`.
+- Astro escapes expressions by default: never use `set:html` with entry data.
+- Before finishing: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.

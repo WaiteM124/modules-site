@@ -4,13 +4,12 @@ Short human guide. Agents and non-negotiable principles: see [AGENTS.md](AGENTS.
 
 ## Setup
 
-**Prerequisites:** Python 3.12+ and pip. Docker and Terraform are optional.
+**Prerequisites:** Node 24 and npm. A Cloudflare account is only needed to deploy.
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
-cp .env.example .env   # placeholders only; set APP_ENV=local; never commit .env
-make install
+npm ci
+cp .env.example .dev.vars   # placeholders only; never commit .dev.vars
+npm run db:migrate:local
 ```
 
 ## Local checks
@@ -18,22 +17,14 @@ make install
 Run these before opening a pull request:
 
 ```bash
-make lint
-make typecheck
-make test
-make eval
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npm run audit:gate
 ```
 
-If you change `infra/**`:
-
-```bash
-cd infra/terraform
-terraform init -backend=false
-terraform fmt -check
-terraform validate
-```
-
-Do not lower the committed baseline in `evals/baseline.json` just to make CI pass.
+Do not add entries to `security/audit-allowlist.json` just to make CI pass. Each entry needs a reason specific to this site and a `review_by` date.
 
 ## Branch naming
 
@@ -47,7 +38,7 @@ Branch from `main` with a short, descriptive name:
 | `chore/<short-slug>` | Tooling, CI, or dependency housekeeping |
 | `refactor/<short-slug>` | Behaviour-preserving restructuring |
 
-Examples: `feat/offline-eval-cases`, `fix/mypy-src-layout`.
+Examples: `feat/research-notes`, `fix/tile-video-preload`.
 
 ## Pull request flow
 
@@ -55,15 +46,15 @@ Examples: `feat/offline-eval-cases`, `fix/mypy-src-layout`.
 2. Make a small, focused change (one concern per PR).
 3. Run the local checks above.
 4. Open a pull request against `main` and fill in the pull request template.
-5. Wait for **Lint and test** and **Eval gate** to go green (and for Security, CodeQL, or Terraform when those workflows run).
-6. Do not merge, tag a release, or trigger privileged workflows without Miles's go-ahead. Do not push straight to `main`.
+5. Wait for **Lint and test**, **Security**, and **CodeQL** to go green.
+6. Do not merge, deploy, apply remote D1 migrations, tag a release, or trigger privileged workflows without Miles's go-ahead. Do not push straight to `main`.
 
-State assumptions, concurrent work, and follow-ups in the description. Do not delete or weaken tests or eval baselines solely to make CI pass.
+State assumptions, concurrent work, and follow-ups in the description. Do not delete or weaken tests solely to make CI pass.
 
 ## Definition of done
 
 - Principles in `AGENTS.md` respected (PR flow, no secrets, honest metrics, no client material, fail closed)
-- Tests added or updated and passing; lint and type checks clean; eval gate green
-- No secrets, keys, or real cloud account IDs in the change
+- Tests added or updated and passing; lint, type checks, build, and audit gate clean
+- No secrets, tokens, Cloudflare account IDs, or real D1 database IDs in the change
 - Docs and CHANGELOG updated when behaviour or workflow changes
 - Existing CI green on the PR

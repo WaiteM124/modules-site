@@ -21,9 +21,9 @@ A clear description of what went wrong.
 
 **Environment**
 
-- OS:
-- Python version:
-- App environment (`APP_ENV`):
+- Browser and OS:
+- URL (page or API route):
+- Theme (L / D):
 
 **Additional context**
 

@@ -1,0 +1,23 @@
+---
+const links = [
+  { href: "https://mileswaite.net", label: "mileswaite.net", external: true },
+  { href: "https://www.instagram.com/mileswaite.modules/", label: "@mileswaite.modules", external: true },
+  { href: "/api/modules", label: "/api/modules", external: false },
+];
+---
+
+<footer class="hairline-t mt-auto">
+  <ul class="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-4 font-mono text-[0.6875rem] text-muted md:px-6">
+    {links.map((link) => (
+      <li>
+        <a
+          href={link.href}
+          class="transition-colors hover:text-ink"
+          {...(link.external ? { rel: "noopener", target: "_blank" } : {})}
+        >
+          {link.label}
+        </a>
+      </li>
+    ))}
+  </ul>
+</footer>

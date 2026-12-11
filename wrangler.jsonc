@@ -1,0 +1,41 @@
+// Cloudflare Workers configuration for modules.mileswaite.net.
+// Placeholders only: never commit real account IDs, database IDs, or secrets.
+// PUBLISH_API_TOKEN is a secret: set it with `npx wrangler secret put PUBLISH_API_TOKEN`.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "modules-site",
+  "main": "./dist/_worker.js/index.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "binding": "ASSETS",
+    "directory": "./dist",
+  },
+  "observability": {
+    "enabled": true,
+  },
+  "routes": [
+    {
+      "pattern": "modules.mileswaite.net",
+      "custom_domain": true,
+    },
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "modules-db",
+      // Replace with the id printed by `npx wrangler d1 create modules-db`.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations",
+    },
+  ],
+  // Optional. Media is read from the public R2 domain https://media.mileswaite.net,
+  // so the site does not need this binding. Uncomment and fill in the bucket name
+  // only if server-side R2 access is added later.
+  // "r2_buckets": [
+  //   {
+  //     "binding": "MEDIA",
+  //     "bucket_name": "<R2_BUCKET_NAME>",
+  //   },
+  // ],
+}

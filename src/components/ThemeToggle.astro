@@ -1,0 +1,65 @@
+---
+/**
+ * Typographic theme toggle: the letters L and D only. No icons.
+ * The active theme is set before paint by the inline script in BaseLayout.
+ */
+---
+
+<div class="theme-toggle label flex items-center gap-1.5" role="group" aria-label="Colour theme">
+  <button type="button" class="theme-option" data-theme-option="light" aria-pressed="false" aria-label="Light theme">
+    L
+  </button>
+  <span class="text-muted" aria-hidden="true">
+    /
+  </span>
+  <button type="button" class="theme-option" data-theme-option="dark" aria-pressed="true" aria-label="Dark theme">
+    D
+  </button>
+</div>
+
+<style>
+  .theme-option {
+    cursor: pointer;
+    padding: 0.25rem 0.125rem;
+    color: var(--muted);
+    text-underline-offset: 0.3em;
+    text-decoration-thickness: 1px;
+    transition: color 120ms linear;
+  }
+  .theme-option:hover {
+    color: var(--ink);
+  }
+  .theme-option[aria-pressed="true"] {
+    color: var(--ink);
+    text-decoration-line: underline;
+  }
+</style>
+
+<script>
+  const STORAGE_KEY = "theme";
+  type Theme = "light" | "dark";
+
+  function sync(theme: Theme): void {
+    for (const button of document.querySelectorAll<HTMLButtonElement>("[data-theme-option]")) {
+      button.setAttribute("aria-pressed", String(button.dataset.themeOption === theme));
+    }
+  }
+
+  function apply(theme: Theme): void {
+    const root = document.documentElement;
+    root.dataset.theme = theme;
+    root.style.colorScheme = theme;
+    try {
+      localStorage.setItem(STORAGE_KEY, theme);
+    } catch {
+      // Storage unavailable (private mode): the choice lasts for this page only.
+    }
+    sync(theme);
+  }
+
+  sync(document.documentElement.dataset.theme === "light" ? "light" : "dark");
+
+  for (const button of document.querySelectorAll<HTMLButtonElement>("[data-theme-option]")) {
+    button.addEventListener("click", () => apply(button.dataset.themeOption === "light" ? "light" : "dark"));
+  }
+</script>

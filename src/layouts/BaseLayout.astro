@@ -1,0 +1,66 @@
+---
+import "@fontsource/inter/400.css";
+import "@fontsource/inter/500.css";
+import "@fontsource/ibm-plex-mono/400.css";
+import "../styles/global.css";
+import Footer from "../components/Footer.astro";
+import Header from "../components/Header.astro";
+
+interface Props {
+  title?: string | undefined;
+  description?: string | undefined;
+  image?: string | null | undefined;
+  active?: "projects" | "research" | undefined;
+}
+
+const SITE_NAME = "Miles Waite / Modules";
+const {
+  title,
+  description = "Index of real-time TouchDesigner audiovisual modules by Miles Waite.",
+  image,
+  active,
+} = Astro.props;
+const fullTitle = title ? `${title} — ${SITE_NAME}` : SITE_NAME;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script is:inline>
+      // Apply the stored theme before first paint (default: dark).
+      (() => {
+        let theme = "dark";
+        try {
+          const stored = localStorage.getItem("theme");
+          if (stored === "light" || stored === "dark") theme = stored;
+        } catch {
+          // Storage unavailable: keep the default.
+        }
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.style.colorScheme = theme;
+      })();
+    </script>
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#070708" />
+    <meta property="og:site_name" content={SITE_NAME} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:type" content="website" />
+    {image && <meta property="og:image" content={image} />}
+    <link rel="preconnect" href="https://media.mileswaite.net" crossorigin />
+  </head>
+  <body class="flex min-h-svh flex-col bg-canvas text-ink">
+    <Header active={active} />
+    <main class="flex-1 pt-(--header-h)">
+      <slot />
+    </main>
+    <Footer />
+  </body>
+</html>

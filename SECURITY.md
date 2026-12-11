@@ -4,7 +4,7 @@
 
 Please **do not** open a public issue for a security problem, especially if it involves a leaked secret.
 
-Report vulnerabilities privately through [GitHub Security Advisories](https://github.com/WaiteM124/ai-project-template/security/advisories/new) on this repository (or the repository created from this template). Include enough detail to reproduce the issue and any suggested fix.
+Report vulnerabilities privately through [GitHub Security Advisories](https://github.com/WaiteM124/modules-site/security/advisories/new). Include enough detail to reproduce the issue and any suggested fix.
 
 This project is maintained by Miles Waite.
 

@@ -1,0 +1,44 @@
+---
+import type { Entry } from "../lib/types";
+
+interface Props {
+  entry: Entry;
+  eager?: boolean;
+}
+
+const { entry, eager = false } = Astro.props;
+const href = `/modules/${entry.slug}`;
+---
+
+<a href={href} class="tile group block bg-surface" data-tile>
+  <div class="relative aspect-[4/5] overflow-hidden bg-canvas">
+    {entry.poster_url && (
+      <img
+        src={entry.poster_url}
+        alt=""
+        class="absolute inset-0 h-full w-full object-cover"
+        loading={eager ? "eager" : "lazy"}
+        decoding="async"
+      />
+    )}
+    <video
+      class:list={[
+        "absolute inset-0 h-full w-full object-cover transition-opacity duration-300",
+        entry.poster_url ? "opacity-0" : "opacity-100",
+      ]}
+      data-src={entry.media_url}
+      data-has-poster={entry.poster_url ? "true" : "false"}
+      muted
+      loop
+      playsinline
+      preload="none"
+      disablepictureinpicture
+      aria-hidden="true"
+      tabindex="-1"
+    ></video>
+  </div>
+  <div class="flex h-9 items-center gap-3 px-3 text-[0.8125rem] leading-none">
+    <span class="font-mono text-[0.6875rem] text-muted">{entry.code}</span>
+    <span class="truncate">{entry.title}</span>
+  </div>
+</a>
