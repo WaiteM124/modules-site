@@ -1,5 +1,6 @@
 ---
 import type { Entry } from "../lib/types";
+import { formatTileMeta } from "../lib/tile-meta";
 
 interface Props {
   entry: Entry;
@@ -8,10 +9,16 @@ interface Props {
 
 const { entry, eager = false } = Astro.props;
 const href = `/modules/${entry.slug}`;
+const tileMeta = formatTileMeta(entry);
+const transitionName = `module-${entry.slug}`;
 ---
 
 <a href={href} class="tile group block bg-surface" data-tile>
-  <div class="relative aspect-[4/5] overflow-hidden bg-canvas">
+  <div
+    class="relative aspect-[4/5] overflow-hidden bg-canvas"
+    style={`view-transition-name: ${transitionName}`}
+    data-transition-name={transitionName}
+  >
     {entry.poster_url && (
       <img
         src={entry.poster_url}
@@ -37,8 +44,15 @@ const href = `/modules/${entry.slug}`;
       tabindex="-1"
     ></video>
   </div>
-  <div class="flex h-9 items-center gap-3 px-3 text-[0.8125rem] leading-none">
-    <span class="font-mono text-[0.6875rem] text-muted">{entry.code}</span>
-    <span class="truncate">{entry.title}</span>
+  <div class="flex h-9 items-center justify-between gap-3 px-3 text-[0.8125rem] leading-none">
+    <div class="flex min-w-0 items-center gap-3">
+      <span class="font-mono text-[0.6875rem] text-muted">{entry.code}</span>
+      <span class="truncate">{entry.title}</span>
+    </div>
+    {tileMeta && (
+      <span class="shrink-0 font-mono text-[0.6875rem] text-muted" data-tile-meta>
+        {tileMeta}
+      </span>
+    )}
   </div>
 </a>

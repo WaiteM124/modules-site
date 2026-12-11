@@ -2,6 +2,7 @@
 /**
  * Typographic theme toggle: the letters L and D only. No icons.
  * The active theme is set before paint by the inline script in BaseLayout.
+ * Re-initialises cleanly on View Transitions (astro:page-load).
  */
 ---
 
@@ -39,6 +40,10 @@
   const STORAGE_KEY = "theme";
   type Theme = "light" | "dark";
 
+  function getTheme(): Theme {
+    return document.documentElement.dataset.theme === "light" ? "light" : "dark";
+  }
+
   function sync(theme: Theme): void {
     for (const button of document.querySelectorAll<HTMLButtonElement>("[data-theme-option]")) {
       button.setAttribute("aria-pressed", String(button.dataset.themeOption === theme));
@@ -57,9 +62,20 @@
     sync(theme);
   }
 
-  sync(document.documentElement.dataset.theme === "light" ? "light" : "dark");
-
-  for (const button of document.querySelectorAll<HTMLButtonElement>("[data-theme-option]")) {
-    button.addEventListener("click", () => apply(button.dataset.themeOption === "light" ? "light" : "dark"));
+  function handleClick(event: Event): void {
+    const button = event.currentTarget as HTMLButtonElement;
+    apply(button.dataset.themeOption === "light" ? "light" : "dark");
   }
+
+  function initThemeToggle(): void {
+    sync(getTheme());
+    for (const button of document.querySelectorAll<HTMLButtonElement>("[data-theme-option]")) {
+      button.removeEventListener("click", handleClick);
+      button.addEventListener("click", handleClick);
+    }
+  }
+
+  initThemeToggle();
+  document.addEventListener("astro:page-load", initThemeToggle);
+  document.addEventListener("astro:after-swap", () => sync(getTheme()));
 </script>

@@ -1,0 +1,346 @@
+---
+import type { Entry } from "../lib/types";
+import { cssAspectRatio } from "../lib/specs";
+import { parseFpsFromFormat } from "../lib/timecode";
+
+interface Props {
+  entry: Entry;
+  transitionName?: string | undefined;
+}
+
+const { entry, transitionName } = Astro.props;
+const fps = parseFpsFromFormat(entry.specs.format) ?? 30;
+---
+
+<div class="video-player" data-video-player data-fps={fps}>
+  <div class="flex justify-center bg-black">
+    <video
+      id="module-player"
+      class="block max-h-[calc(100svh-var(--header-h))] w-full object-contain"
+      style={
+        transitionName
+          ? `aspect-ratio: ${cssAspectRatio(entry.aspect_ratio)}; view-transition-name: ${transitionName}`
+          : `aspect-ratio: ${cssAspectRatio(entry.aspect_ratio)}`
+      }
+      data-transition-name={transitionName}
+      src={entry.media_url}
+      poster={entry.poster_url ?? undefined}
+      muted
+      loop
+      playsinline
+      preload="auto"
+      aria-label={`${entry.title}, video`}
+    />
+  </div>
+
+  <div class="player-controls hairline-b flex h-10 items-center justify-between gap-4 px-4 font-mono text-[0.6875rem] text-muted md:px-6">
+    <div class="flex items-center gap-4">
+      <button
+        type="button"
+        class="player-btn cursor-pointer uppercase tracking-[0.12em] transition-colors hover:text-ink"
+        data-player-play
+        aria-label="Play or pause video"
+      >
+        PLAY
+      </button>
+      <button
+        type="button"
+        class="player-btn cursor-pointer uppercase tracking-[0.12em] transition-colors hover:text-ink"
+        data-player-mute
+        aria-label="Mute or unmute video"
+      >
+        MUTE
+      </button>
+      <button
+        type="button"
+        class="player-btn cursor-pointer uppercase tracking-[0.12em] transition-colors hover:text-ink"
+        data-player-full
+        aria-label="Toggle fullscreen"
+      >
+        FULL
+      </button>
+    </div>
+
+    <div class="timecode flex items-center gap-3 tabular-nums">
+      <span data-player-time>00:00:00</span>
+      <span class="text-line">/</span>
+      <span data-player-duration>00:00</span>
+      <span class="text-line">·</span>
+      <span data-player-frames>0</span>
+      <span class="text-line">F</span>
+    </div>
+  </div>
+
+  <div
+    class="scrub-track relative h-[1px] cursor-pointer bg-line"
+    data-player-scrub
+    role="slider"
+    aria-label="Video progress"
+    aria-valuemin="0"
+    aria-valuemax="100"
+    aria-valuenow="0"
+    tabindex="0"
+  >
+    <div class="scrub-buffered absolute left-0 top-0 h-full bg-muted/30" data-player-buffered style="width: 0%"></div>
+    <div class="scrub-progress absolute left-0 top-0 h-full bg-ink" data-player-progress style="width: 0%"></div>
+    <div
+      class="scrub-handle absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 bg-ink opacity-0 transition-opacity"
+      data-player-handle
+      style="left: 0%"
+    ></div>
+  </div>
+</div>
+
+<style>
+  .scrub-track:hover .scrub-handle,
+  .scrub-track:focus .scrub-handle {
+    opacity: 1;
+  }
+  .scrub-track:focus-visible {
+    outline: 1px solid var(--ink);
+    outline-offset: 2px;
+  }
+  .text-line {
+    color: var(--line);
+  }
+</style>
+
+<script>
+  import { formatTimecode, formatDuration, formatFrameCount } from "../lib/timecode";
+
+  interface PlayerState {
+    video: HTMLVideoElement;
+    fps: number;
+    rafId: number | null;
+    isDragging: boolean;
+    cleanupFns: (() => void)[];
+  }
+
+  const playerStates = new WeakMap<HTMLElement, PlayerState>();
+
+  function getPercent(event: MouseEvent | TouchEvent, track: HTMLElement): number {
+    const rect = track.getBoundingClientRect();
+    let clientX: number;
+    if ("touches" in event && event.touches.length > 0) {
+      const touch = event.touches[0];
+      clientX = touch ? touch.clientX : rect.left;
+    } else if ("clientX" in event) {
+      clientX = event.clientX;
+    } else {
+      clientX = rect.left;
+    }
+    return Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+  }
+
+  function cleanupPlayer(container: HTMLElement): void {
+    const state = playerStates.get(container);
+    if (!state) return;
+    if (state.rafId !== null) cancelAnimationFrame(state.rafId);
+    state.cleanupFns.forEach((fn) => fn());
+    playerStates.delete(container);
+  }
+
+  function initPlayer(container: HTMLElement): void {
+    cleanupPlayer(container);
+
+    const video = container.querySelector<HTMLVideoElement>("#module-player");
+    if (!video) return;
+
+    const fps = parseInt(container.dataset.fps ?? "30", 10);
+    const playBtn = container.querySelector<HTMLButtonElement>("[data-player-play]");
+    const muteBtn = container.querySelector<HTMLButtonElement>("[data-player-mute]");
+    const fullBtn = container.querySelector<HTMLButtonElement>("[data-player-full]");
+    const timeEl = container.querySelector<HTMLElement>("[data-player-time]");
+    const durationEl = container.querySelector<HTMLElement>("[data-player-duration]");
+    const framesEl = container.querySelector<HTMLElement>("[data-player-frames]");
+    const scrubTrack = container.querySelector<HTMLElement>("[data-player-scrub]");
+    const bufferedEl = container.querySelector<HTMLElement>("[data-player-buffered]");
+    const progressEl = container.querySelector<HTMLElement>("[data-player-progress]");
+    const handleEl = container.querySelector<HTMLElement>("[data-player-handle]");
+
+    if (
+      !playBtn ||
+      !muteBtn ||
+      !fullBtn ||
+      !timeEl ||
+      !durationEl ||
+      !framesEl ||
+      !scrubTrack ||
+      !bufferedEl ||
+      !progressEl ||
+      !handleEl
+    )
+      return;
+
+    const v = video;
+    const pBtn = playBtn;
+    const mBtn = muteBtn;
+    const tEl = timeEl;
+    const dEl = durationEl;
+    const fEl = framesEl;
+    const sTrack = scrubTrack;
+    const bEl = bufferedEl;
+    const prEl = progressEl;
+    const hEl = handleEl;
+
+    const state: PlayerState = { video: v, fps, rafId: null, isDragging: false, cleanupFns: [] };
+    playerStates.set(container, state);
+
+    function updateTime(): void {
+      const current = v.currentTime;
+      const duration = v.duration || 0;
+      const percent = duration > 0 ? (current / duration) * 100 : 0;
+
+      tEl.textContent = formatTimecode(current, fps);
+      fEl.textContent = formatFrameCount(current, fps);
+
+      if (!state.isDragging) {
+        prEl.style.width = `${percent}%`;
+        hEl.style.left = `${percent}%`;
+        sTrack.setAttribute("aria-valuenow", String(Math.round(percent)));
+      }
+    }
+
+    function updateDuration(): void {
+      dEl.textContent = formatDuration(v.duration);
+    }
+
+    function updateBuffered(): void {
+      if (v.buffered.length > 0) {
+        const bufferedEnd = v.buffered.end(v.buffered.length - 1);
+        const percent = v.duration > 0 ? (bufferedEnd / v.duration) * 100 : 0;
+        bEl.style.width = `${percent}%`;
+      }
+    }
+
+    function updatePlayState(): void {
+      pBtn.textContent = v.paused ? "PLAY" : "PAUSE";
+    }
+
+    function updateMuteState(): void {
+      mBtn.textContent = v.muted ? "UNMUTE" : "MUTE";
+    }
+
+    function rafLoop(): void {
+      updateTime();
+      state.rafId = requestAnimationFrame(rafLoop);
+    }
+
+    function handlePlay(): void {
+      if (v.paused) {
+        void v.play().catch(() => undefined);
+      } else {
+        v.pause();
+      }
+    }
+
+    function handleMute(): void {
+      v.muted = !v.muted;
+      if (!v.muted) void v.play().catch(() => undefined);
+    }
+
+    function handleFull(): void {
+      if (document.fullscreenElement) {
+        void document.exitFullscreen();
+      } else {
+        void container.requestFullscreen().catch(() => undefined);
+      }
+    }
+
+    function handleScrubStart(event: MouseEvent | TouchEvent): void {
+      event.preventDefault();
+      state.isDragging = true;
+      const percent = getPercent(event, sTrack);
+      v.currentTime = percent * (v.duration || 0);
+      prEl.style.width = `${percent * 100}%`;
+      hEl.style.left = `${percent * 100}%`;
+    }
+
+    function handleScrubMove(event: MouseEvent | TouchEvent): void {
+      if (!state.isDragging) return;
+      const percent = getPercent(event, sTrack);
+      v.currentTime = percent * (v.duration || 0);
+      prEl.style.width = `${percent * 100}%`;
+      hEl.style.left = `${percent * 100}%`;
+    }
+
+    function handleScrubEnd(): void {
+      state.isDragging = false;
+    }
+
+    function handleKeydown(event: KeyboardEvent): void {
+      const step = event.shiftKey ? 10 : 5;
+      switch (event.key) {
+        case "ArrowLeft":
+          event.preventDefault();
+          v.currentTime = Math.max(0, v.currentTime - step);
+          break;
+        case "ArrowRight":
+          event.preventDefault();
+          v.currentTime = Math.min(v.duration || 0, v.currentTime + step);
+          break;
+      }
+    }
+
+    pBtn.addEventListener("click", handlePlay);
+    mBtn.addEventListener("click", handleMute);
+    fullBtn.addEventListener("click", handleFull);
+
+    v.addEventListener("play", updatePlayState);
+    v.addEventListener("pause", updatePlayState);
+    v.addEventListener("volumechange", updateMuteState);
+    v.addEventListener("loadedmetadata", updateDuration);
+    v.addEventListener("durationchange", updateDuration);
+    v.addEventListener("progress", updateBuffered);
+
+    sTrack.addEventListener("mousedown", handleScrubStart);
+    sTrack.addEventListener("touchstart", handleScrubStart, { passive: false });
+    sTrack.addEventListener("keydown", handleKeydown);
+    document.addEventListener("mousemove", handleScrubMove);
+    document.addEventListener("touchmove", handleScrubMove, { passive: false });
+    document.addEventListener("mouseup", handleScrubEnd);
+    document.addEventListener("touchend", handleScrubEnd);
+
+    state.cleanupFns.push(
+      () => pBtn.removeEventListener("click", handlePlay),
+      () => mBtn.removeEventListener("click", handleMute),
+      () => fullBtn.removeEventListener("click", handleFull),
+      () => v.removeEventListener("play", updatePlayState),
+      () => v.removeEventListener("pause", updatePlayState),
+      () => v.removeEventListener("volumechange", updateMuteState),
+      () => v.removeEventListener("loadedmetadata", updateDuration),
+      () => v.removeEventListener("durationchange", updateDuration),
+      () => v.removeEventListener("progress", updateBuffered),
+      () => sTrack.removeEventListener("mousedown", handleScrubStart),
+      () => sTrack.removeEventListener("touchstart", handleScrubStart),
+      () => sTrack.removeEventListener("keydown", handleKeydown),
+      () => document.removeEventListener("mousemove", handleScrubMove),
+      () => document.removeEventListener("touchmove", handleScrubMove),
+      () => document.removeEventListener("mouseup", handleScrubEnd),
+      () => document.removeEventListener("touchend", handleScrubEnd),
+    );
+
+    updatePlayState();
+    updateMuteState();
+    if (v.duration) updateDuration();
+    state.rafId = requestAnimationFrame(rafLoop);
+
+    void v.play().catch(() => undefined);
+  }
+
+  function initAllPlayers(): void {
+    for (const container of document.querySelectorAll<HTMLElement>("[data-video-player]")) {
+      initPlayer(container);
+    }
+  }
+
+  function cleanupAllPlayers(): void {
+    for (const container of document.querySelectorAll<HTMLElement>("[data-video-player]")) {
+      cleanupPlayer(container);
+    }
+  }
+
+  initAllPlayers();
+  document.addEventListener("astro:page-load", initAllPlayers);
+  document.addEventListener("astro:before-swap", cleanupAllPlayers);
+</script>

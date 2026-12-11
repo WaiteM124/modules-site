@@ -1,6 +1,7 @@
 ---
 import type { Entry } from "../lib/types";
 import ModuleTile from "./ModuleTile.astro";
+import HeroTile from "./HeroTile.astro";
 
 interface Props {
   entries: Entry[];
@@ -8,18 +9,35 @@ interface Props {
 }
 
 const { entries, label } = Astro.props;
+const isSmallCatalogue = entries.length > 0 && entries.length <= 2;
 ---
 
-{entries.length > 0 ? (
-  <ul class="grid grid-cols-1 gap-[2px] bg-canvas md:grid-cols-2 lg:grid-cols-3" aria-label={label}>
+{entries.length === 0 ? (
+  <p class="px-4 py-24 font-mono text-[0.75rem] text-muted md:px-6">No entries.</p>
+) : isSmallCatalogue ? (
+  <div class="small-catalogue" aria-label={label} role="list" data-small-catalogue>
+    {entries.length === 1 && entries[0] ? (
+      <div class="single-entry">
+        <HeroTile entry={entries[0]} />
+      </div>
+    ) : (
+      <ul class="grid grid-cols-1 gap-[2px] bg-canvas md:grid-cols-2">
+        {entries.map((entry, index) => (
+          <li>
+            <ModuleTile entry={entry} eager={index < 2} />
+          </li>
+        ))}
+      </ul>
+    )}
+  </div>
+) : (
+  <ul class="grid grid-cols-1 gap-[2px] bg-canvas md:grid-cols-2 lg:grid-cols-3" aria-label={label} data-module-grid>
     {entries.map((entry, index) => (
       <li>
         <ModuleTile entry={entry} eager={index < 3} />
       </li>
     ))}
   </ul>
-) : (
-  <p class="px-4 py-24 font-mono text-[0.75rem] text-muted md:px-6">No entries.</p>
 )}
 
 <script>
@@ -28,6 +46,7 @@ const { entries, label } = Astro.props;
    * Without a poster image, the video's first frame is the still, loaded
    * (metadata only) when the tile nears the viewport. With a poster, the video
    * is fetched only on first hover/focus. Reduced-motion users get stills only.
+   * Re-initialises cleanly on View Transitions (astro:page-load).
    */
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -39,41 +58,67 @@ const { entries, label } = Astro.props;
     video.src = video.dataset.hasPoster === "true" ? src : `${src}#t=0.1`;
   }
 
-  const observer =
-    "IntersectionObserver" in window
-      ? new IntersectionObserver(
-          (records) => {
-            for (const record of records) {
-              if (!record.isIntersecting) continue;
-              const video = record.target.querySelector<HTMLVideoElement>("video[data-src]");
-              if (video && video.dataset.hasPoster !== "true") load(video, "metadata");
-              observer?.unobserve(record.target);
-            }
-          },
-          { rootMargin: "200px 0px" },
-        )
-      : null;
+  let observer: IntersectionObserver | null = null;
+  const tileHandlers = new WeakMap<HTMLElement, { start: () => void; stop: () => void }>();
 
-  for (const tile of document.querySelectorAll<HTMLAnchorElement>("[data-tile]")) {
-    const video = tile.querySelector<HTMLVideoElement>("video[data-src]");
-    if (!video) continue;
-    if (observer) observer.observe(tile);
-    else if (video.dataset.hasPoster !== "true") load(video, "metadata");
-
-    const start = (): void => {
-      if (reduceMotion.matches) return;
-      load(video, "auto");
-      video.classList.replace("opacity-0", "opacity-100");
-      void video.play().catch(() => undefined);
-    };
-    const stop = (): void => {
-      video.pause();
-      if (video.dataset.hasPoster === "true") video.classList.replace("opacity-100", "opacity-0");
-    };
-
-    tile.addEventListener("pointerenter", start);
-    tile.addEventListener("pointerleave", stop);
-    tile.addEventListener("focus", start);
-    tile.addEventListener("blur", stop);
+  function cleanupTiles(): void {
+    observer?.disconnect();
+    for (const tile of document.querySelectorAll<HTMLAnchorElement>("[data-tile]")) {
+      const handlers = tileHandlers.get(tile);
+      if (handlers) {
+        tile.removeEventListener("pointerenter", handlers.start);
+        tile.removeEventListener("pointerleave", handlers.stop);
+        tile.removeEventListener("focus", handlers.start);
+        tile.removeEventListener("blur", handlers.stop);
+        tileHandlers.delete(tile);
+      }
+    }
   }
+
+  function initTiles(): void {
+    cleanupTiles();
+
+    observer =
+      "IntersectionObserver" in window
+        ? new IntersectionObserver(
+            (records) => {
+              for (const record of records) {
+                if (!record.isIntersecting) continue;
+                const video = record.target.querySelector<HTMLVideoElement>("video[data-src]");
+                if (video && video.dataset.hasPoster !== "true") load(video, "metadata");
+                observer?.unobserve(record.target);
+              }
+            },
+            { rootMargin: "200px 0px" },
+          )
+        : null;
+
+    for (const tile of document.querySelectorAll<HTMLAnchorElement>("[data-tile]")) {
+      const video = tile.querySelector<HTMLVideoElement>("video[data-src]");
+      if (!video) continue;
+      if (observer) observer.observe(tile);
+      else if (video.dataset.hasPoster !== "true") load(video, "metadata");
+
+      const start = (): void => {
+        if (reduceMotion.matches) return;
+        load(video, "auto");
+        video.classList.replace("opacity-0", "opacity-100");
+        void video.play().catch(() => undefined);
+      };
+      const stop = (): void => {
+        video.pause();
+        if (video.dataset.hasPoster === "true") video.classList.replace("opacity-100", "opacity-0");
+      };
+
+      tileHandlers.set(tile, { start, stop });
+      tile.addEventListener("pointerenter", start);
+      tile.addEventListener("pointerleave", stop);
+      tile.addEventListener("focus", start);
+      tile.addEventListener("blur", stop);
+    }
+  }
+
+  initTiles();
+  document.addEventListener("astro:page-load", initTiles);
+  document.addEventListener("astro:before-swap", cleanupTiles);
 </script>
