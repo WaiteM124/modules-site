@@ -1,33 +1,35 @@
-PYTHON ?= python3
-PIP ?= pip
-IMAGE ?= ai-project:dev
-APP_ENV ?= local
-export APP_ENV
-
-.PHONY: install lint format typecheck test eval docker-build run
+# Thin wrappers around the npm scripts in package.json.
+.PHONY: install dev lint format typecheck test build check audit preview db-migrate-local
 
 install:
-	$(PIP) install -e ".[dev]"
-	pre-commit install
+	npm ci
+
+dev:
+	npm run dev
 
 lint:
-	ruff check .
-	ruff format --check .
+	npm run lint
 
 format:
-	ruff format .
+	npm run format
 
 typecheck:
-	mypy src
+	npm run typecheck
 
 test:
-	pytest -q
+	npm test
 
-eval:
-	$(PYTHON) evals/run_offline.py
+build:
+	npm run build
 
-docker-build:
-	docker build -t $(IMAGE) .
+check:
+	npm run check
 
-run:
-	$(PYTHON) -m app
+audit:
+	npm run audit:gate
+
+preview: build
+	npm run preview
+
+db-migrate-local:
+	npm run db:migrate:local

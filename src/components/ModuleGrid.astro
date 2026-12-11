@@ -1,0 +1,79 @@
+---
+import type { Entry } from "../lib/types";
+import ModuleTile from "./ModuleTile.astro";
+
+interface Props {
+  entries: Entry[];
+  label: string;
+}
+
+const { entries, label } = Astro.props;
+---
+
+{entries.length > 0 ? (
+  <ul class="grid grid-cols-1 gap-[2px] bg-canvas md:grid-cols-2 lg:grid-cols-3" aria-label={label}>
+    {entries.map((entry, index) => (
+      <li>
+        <ModuleTile entry={entry} eager={index < 3} />
+      </li>
+    ))}
+  </ul>
+) : (
+  <p class="px-4 py-24 font-mono text-[0.75rem] text-muted md:px-6">No entries.</p>
+)}
+
+<script>
+  /*
+   * Tiles show a still frame at rest and play a muted loop on hover or focus.
+   * Without a poster image, the video's first frame is the still, loaded
+   * (metadata only) when the tile nears the viewport. With a poster, the video
+   * is fetched only on first hover/focus. Reduced-motion users get stills only.
+   */
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  function load(video: HTMLVideoElement, preload: "metadata" | "auto"): void {
+    const src = video.dataset.src;
+    if (!src || video.dataset.loaded === "true") return;
+    video.dataset.loaded = "true";
+    video.preload = preload;
+    video.src = video.dataset.hasPoster === "true" ? src : `${src}#t=0.1`;
+  }
+
+  const observer =
+    "IntersectionObserver" in window
+      ? new IntersectionObserver(
+          (records) => {
+            for (const record of records) {
+              if (!record.isIntersecting) continue;
+              const video = record.target.querySelector<HTMLVideoElement>("video[data-src]");
+              if (video && video.dataset.hasPoster !== "true") load(video, "metadata");
+              observer?.unobserve(record.target);
+            }
+          },
+          { rootMargin: "200px 0px" },
+        )
+      : null;
+
+  for (const tile of document.querySelectorAll<HTMLAnchorElement>("[data-tile]")) {
+    const video = tile.querySelector<HTMLVideoElement>("video[data-src]");
+    if (!video) continue;
+    if (observer) observer.observe(tile);
+    else if (video.dataset.hasPoster !== "true") load(video, "metadata");
+
+    const start = (): void => {
+      if (reduceMotion.matches) return;
+      load(video, "auto");
+      video.classList.replace("opacity-0", "opacity-100");
+      void video.play().catch(() => undefined);
+    };
+    const stop = (): void => {
+      video.pause();
+      if (video.dataset.hasPoster === "true") video.classList.replace("opacity-100", "opacity-0");
+    };
+
+    tile.addEventListener("pointerenter", start);
+    tile.addEventListener("pointerleave", stop);
+    tile.addEventListener("focus", start);
+    tile.addEventListener("blur", stop);
+  }
+</script>

@@ -1,0 +1,33 @@
+---
+import ThemeToggle from "./ThemeToggle.astro";
+
+interface Props {
+  active?: "projects" | "research" | undefined;
+}
+
+const { active } = Astro.props;
+const links = [
+  { key: "projects", href: "/", label: "Projects" },
+  { key: "research", href: "/research", label: "Research" },
+] as const;
+---
+
+<header class="hairline-b fixed inset-x-0 top-0 z-20 bg-canvas">
+  <div class="flex h-(--header-h) items-center justify-between px-4 md:px-6">
+    <a href="/" class="label whitespace-nowrap font-medium">
+      Miles Waite / Modules
+    </a>
+    <nav aria-label="Primary" class="flex items-center gap-5 md:gap-8">
+      {links.map((link) => (
+        <a
+          href={link.href}
+          class:list={["label transition-colors", active === link.key ? "text-ink" : "text-muted hover:text-ink"]}
+          aria-current={active === link.key ? "page" : undefined}
+        >
+          {link.label}
+        </a>
+      ))}
+      <ThemeToggle />
+    </nav>
+  </div>
+</header>

@@ -9,11 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- CodeQL (Python) and pip-audit security workflows.
-- Threat-model template, structured JSON logging, optional Langfuse tracing, and a measured `cost_usd` request-log convention.
-- Fail-closed pydantic settings, versioned prompts, YAML model config, and a JSONL eval dataset convention.
-- Multi-stage non-root Dockerfile, Makefile, devcontainer, and an optional Terraform skeleton with path-filtered CI.
-- CODEOWNERS, issue templates, and a tag-triggered GitHub release workflow.
+- `modules.mileswaite.net` site: Astro 5 (server output) on Cloudflare Workers with Tailwind CSS v4.
+- Projects (`/`) and Research (`/research`) grids with 2px gutters, hover/focus video previews, and module detail pages (`/modules/[slug]`) with a full-bleed player, sound toggle, and spec table.
+- Typographic `L / D` theme toggle (dark default), persisted in `localStorage` and applied before paint.
+- D1 schema (`migrations/0001_init.sql`) and seed entry `001 Colour Wave / Wireframe Study` (`migrations/0002_seed_first_module.sql`).
+- `GET /api/modules`, `GET /api/modules/[slug]`, and a fail-closed, bearer-token `POST /api/publish` with Zod validation and upsert by slug.
+- Vitest suite (publish, read API, theme toggle), production audit gate with a reviewed allowlist, and ADR 0001.
+
+### Changed
+
+- Replaced the template's Python scaffolding, eval gate, Docker, and Terraform with the Node toolchain. CI now runs lint, typecheck, test, and build; CodeQL scans JavaScript/TypeScript; Dependabot tracks npm.
 
 ## [0.1.0] - 2026-11-26
 

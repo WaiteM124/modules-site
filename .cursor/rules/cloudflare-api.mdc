@@ -1,0 +1,18 @@
+---
+description: API routes, D1 access, validation, and Cloudflare configuration
+globs: "src/lib/**,src/pages/api/**,migrations/**,wrangler.jsonc,tests/**"
+alwaysApply: false
+---
+
+# API, D1, and Cloudflare rules
+
+Canonical detail: `AGENTS.md` → "Publish API contract"; ADR `docs/decisions/0001-modules-site-architecture.md`.
+
+- Route files in `src/pages/api/` stay thin: they call handlers in `src/lib/handlers.ts` with `locals.runtime.env`.
+- Publish check order is fixed: 503 (no token configured) → 401 (bearer, constant-time) → 415/413 → 400 (JSON + Zod, strict) → 201/200 upsert. Do not reorder.
+- All SQL is parameterised with `.bind()`. Code against the `D1Like` interface in `src/lib/d1.ts`.
+- Schema changes are new numbered files in `migrations/`; never edit an applied migration.
+- Public reads (pages and `GET /api/modules*`) only return entries with `published_at IS NOT NULL`.
+- Media URLs must be on `https://media.mileswaite.net`; do not widen this without an ADR.
+- `wrangler.jsonc` keeps placeholder IDs. Never commit real account or database IDs.
+- Tests use `tests/helpers/d1.ts` (real migrations on `node:sqlite`); add a test for every new status code or route.

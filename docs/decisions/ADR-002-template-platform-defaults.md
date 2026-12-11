@@ -1,6 +1,6 @@
 # ADR-002: Platform defaults for security, observability, and delivery
 
-**Status:** Accepted
+**Status:** Superseded in part by [0001](0001-modules-site-architecture.md). In this repository the Python, Langfuse, eval-gate, Docker, and Terraform defaults are removed. The security workflows (CodeQL, dependency audit), threat model, CODEOWNERS, changelog, and release workflow are kept.
 **Date:** 2026-11-26
 
 ---

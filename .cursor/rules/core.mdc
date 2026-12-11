@@ -8,10 +8,10 @@ alwaysApply: true
 Canonical detail: `AGENTS.md`. When a rule here and that file conflict, `AGENTS.md` wins.
 
 - **Every change goes through a pull request.** Do not commit or push straight to `main`, including from a local machine.
-- **No secrets.** Never commit secrets, API keys, tokens, private keys, or real cloud account IDs. Use env vars and `.env.example` with placeholders only. If a secret is found, remove it and tell the owner which keys to rotate.
-- **Never invent metrics or results.** Report only what was actually run and measured.
+- **No secrets.** Never commit tokens, private keys, Cloudflare account IDs, or real D1 database IDs. `wrangler.jsonc` and `.env.example` hold placeholders only; local secrets live in `.dev.vars` (git-ignored).
+- **Never invent metrics or results.** Report only what was actually run and measured. Never invent entry specs, dates, or durations.
 - **Never use client code or data**, and never name client systems or projects.
-- **Tests are the spec.** Do not delete, skip, or weaken tests or eval baselines solely to make CI pass.
-- **Fail closed.** Security gates default to denied when configuration is missing.
-- **Miles merges.** Agents do not merge PRs or dispatch privileged workflows without go-ahead.
+- **Tests are the spec.** Do not delete, skip, or weaken tests or the audit allowlist solely to make CI pass.
+- **Fail closed.** `POST /api/publish` returns 503 when `PUBLISH_API_TOKEN` is unset or empty; never add a path that writes without a valid token.
+- **Miles merges.** Agents do not merge PRs, deploy, or apply remote D1 migrations without go-ahead.
 - Keep PRs small and scoped. Update docs when behaviour or workflow changes.

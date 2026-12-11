@@ -1,0 +1,17 @@
+---
+import ModuleGrid from "../components/ModuleGrid.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { listEntries } from "../lib/entries";
+import { LIST_CACHE_CONTROL } from "../lib/http";
+
+export const prerender = false;
+
+const { DB } = Astro.locals.runtime.env;
+const entries = DB ? await listEntries(DB, "research") : [];
+Astro.response.headers.set("Cache-Control", LIST_CACHE_CONTROL);
+---
+
+<BaseLayout title="Research" active="research">
+  <h1 class="sr-only">Research</h1>
+  <ModuleGrid entries={entries} label="Research" />
+</BaseLayout>

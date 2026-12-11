@@ -1,0 +1,51 @@
+import { experimental_AstroContainer as AstroContainer } from "astro/container";
+import { DOMParser } from "linkedom";
+import { describe, expect, it } from "vitest";
+import Header from "../src/components/Header.astro";
+import ThemeToggle from "../src/components/ThemeToggle.astro";
+
+const ICON_ELEMENTS = "svg, img, i, use, picture, canvas, [class*='icon'], [class*='sun'], [class*='moon']";
+const ICON_TEXT = /sun|moon|☀|☼|☾|☽|🌙|🌞|🌓|🌗/i;
+
+/** Parse rendered markup into a DOM, dropping <script> and <style> so only rendered content remains. */
+function parse(html: string) {
+  const document = new DOMParser().parseFromString(`<!doctype html><html><body>${html}</body></html>`, "text/html");
+  for (const node of document.querySelectorAll("script, style")) node.remove();
+  return document;
+}
+
+function visibleText(element: { textContent: string | null }): string {
+  return (element.textContent ?? "").replace(/\s+/g, " ").trim();
+}
+
+async function render(component: Parameters<AstroContainer["renderToString"]>[0], props = {}) {
+  const container = await AstroContainer.create();
+  return parse(await container.renderToString(component, { props }));
+}
+
+describe("Theme toggle", () => {
+  it("renders the plain letters L and D as buttons", async () => {
+    const document = await render(ThemeToggle);
+    const buttons = [...document.querySelectorAll("button")];
+
+    expect(buttons.map((button) => visibleText(button))).toEqual(["L", "D"]);
+    expect(buttons[0]?.getAttribute("data-theme-option")).toBe("light");
+    expect(buttons[1]?.getAttribute("data-theme-option")).toBe("dark");
+    expect(buttons[1]?.getAttribute("aria-pressed")).toBe("true");
+    expect(visibleText(document.body)).toBe("L / D");
+  });
+
+  it("contains no sun or moon icons, SVGs, or images", async () => {
+    const document = await render(ThemeToggle);
+    expect(document.querySelectorAll(ICON_ELEMENTS)).toHaveLength(0);
+    expect(document.body.innerHTML).not.toMatch(ICON_TEXT);
+  });
+
+  it("is the only theme control in the header, which also has no icons", async () => {
+    const document = await render(Header, { active: "projects" });
+    expect(document.querySelectorAll(ICON_ELEMENTS)).toHaveLength(0);
+    expect(document.body.innerHTML).not.toMatch(ICON_TEXT);
+    expect(document.querySelectorAll("[data-theme-option]")).toHaveLength(2);
+    expect(visibleText(document.body)).toBe("Miles Waite / Modules Projects Research L / D");
+  });
+});

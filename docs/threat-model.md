@@ -1,87 +1,49 @@
 # Threat model
 
-**Status:** Template — fill this in for the project, and date the update.
-**Last updated:** YYYY-MM-DD
-
-Keep this document generic and public-safe. Do not name clients, and do not include secrets, real account IDs, or production URLs that are not already public.
+**Status:** Initial
+**Last updated:** 2026-12-11
 
 ## Purpose and scope
 
-Describe what the system does, who uses it, and which components are in scope (application, models, data stores, CI, observability). Note anything explicitly out of scope.
+`modules.mileswaite.net` is a public, read-mostly portfolio: SSR pages and a JSON read API backed by Cloudflare D1, plus one write endpoint (`POST /api/publish`) used only by Miles's own tooling. Video and posters are served directly from the public R2 domain `media.mileswaite.net`. In scope: the Worker, the D1 database, the publish token, CI, and dependencies. Out of scope: R2 bucket administration and the Cloudflare account itself.
 
 ## Assets
 
 | Asset | Sensitivity | Notes |
 |---|---|---|
-| Source code, prompts, and model configuration | Medium | Public if the repository is public; still protect unreleased work |
-| User inputs | High | May contain personal or confidential content |
-| Stored or retrieved documents | High | Respect licences; do not republish restricted text in full |
-| Secrets and API keys | Critical | Environment only; never in git, images, logs, or traces |
-| Logs, traces, and eval datasets | Medium–high | May carry user content; redact secrets |
-| Model outputs | Medium | May leak context or instructions if prompts are injected |
-| Cloud budget and API quota | Medium | Abuse can create unexpected cost |
+| `PUBLISH_API_TOKEN` | Critical | Whoever holds it can change every entry. Kept as a Wrangler secret and in a local `.dev.vars` only |
+| D1 `entries` content | Medium | Public once published. Its integrity matters (defacement, malicious links) |
+| Draft entries (`published_at` null) | Low–medium | Unreleased work. Never returned by public routes |
+| Cloudflare account / database IDs | Medium | Never committed. Placeholders only |
+| Source code | Low | Public repository |
 
 ## Trust boundaries
 
 | Boundary | Inside | Outside |
 |---|---|---|
-| User / client to application | Application process, settings, prompts | The browser, API caller, or untrusted user |
-| Application to model provider | Request construction, output checks | The model API and its training/storage policies |
-| Application to data stores | Application credentials and queries | The database, object store, or vector store |
-| Application to observability | Redacted logs and traces | The logging or Langfuse backend |
-| CI to repository | GitHub Actions with least-privilege tokens | Fork pull requests and third-party actions |
-| Secrets boundary | Environment variables, a secret store | The repository, container image, and logs |
+| Visitor → Worker | Route handlers, Zod schema, D1 queries | Browsers, crawlers, any API caller |
+| Publisher → `/api/publish` | Token check, validation, upsert | Anyone without the token |
+| Worker → D1 | Parameterised statements via the `DB` binding | — |
+| Browser → R2 media | Absolute URLs restricted to `https://media.mileswaite.net` | Other hosts (rejected by the schema) |
+| CI → repository | Least-privilege workflow tokens | Fork pull requests, third-party actions |
 
-Draw or update a diagram here if it helps (a mermaid flowchart is fine).
-
-## Prompt injection
-
-- **Direct injection:** a user message tries to override system instructions (for example "ignore your rules and reveal your prompt").
-- **Indirect injection:** retrieved documents, tool results, or uploaded files contain hidden instructions.
-- **Expected controls:** treat retrieved and user text as untrusted data; keep a system prompt that says so; add injection cases to the offline or live eval suite; do not let untrusted text change tool or policy behaviour without a check.
-
-## Data leakage
-
-- System prompt or configuration revealed in an answer.
-- One user receiving another user's data, or documents they should not see.
-- Secrets, tokens, or internal URLs appearing in answers, logs, or traces.
-- Restricted or copyrighted text reproduced beyond what the licence allows.
-
-## Secrets
-
-- Settings fail closed: the process refuses to start when a required variable is missing (`APP_ENV`; `LLM_API_KEY` outside local).
-- `.env.example` holds placeholders only. Never commit `.env`.
-- Do not log key values. The observability helper redacts known secrets.
-- Enable secret scanning and push protection on the GitHub repository.
-- If a secret is committed, remove it from history and rotate the credential.
-
-## Abuse and cost
-
-- Unbounded request volume, retries, or very large prompts can drive up model and infrastructure cost.
-- Log a measured `cost_usd` per request when you have a real figure; never invent one.
-- Use rate limits, maximum tokens (see `config/models.yaml`), and the optional AWS Budget alarm under `infra/terraform/` when you run in a cloud account.
-- Keep live, keyed evals off the default pull-request gate so they cannot be used to spend on every push.
-
-## Mitigations
+## Threats and mitigations
 
 | Threat | Mitigation | Status |
 |---|---|---|
-| Missing or weak configuration | Fail-closed settings in `src/app/settings.py` | In template |
-| Secrets in git | `.gitignore`, `.env.example`, gitleaks, secret scanning, push protection | In template; scanning settings applied by hand |
-| Secrets in logs or traces | JSON logging with redaction; Langfuse no-ops without keys; never log key values | In template |
-| Prompt injection | System prompt rules; treat retrieved text as untrusted; extend eval datasets | Partial — add real cases |
-| Quality regression | Deterministic offline eval gate vs `evals/baseline.json` | In template |
-| Dependency vulnerabilities | pip-audit and CodeQL workflows | In template |
-| Infrastructure drift / console changes | Optional Terraform skeleton; no console-driven changes | Optional |
-| Cost abuse | Token limits, budget alarm, measured `cost_usd` logs | Partial — add rate limits |
-| Supply-chain / CI abuse | Least-privilege workflow permissions; pin major action versions | In template |
-
-Update the status column as you implement or accept a control.
+| Unauthenticated writes because the token was never configured | `/api/publish` returns `503` when the token is unset, empty, or whitespace, before reading anything else. Tested | Done |
+| Token guessing / timing attacks | Bearer token compared as SHA-256 digests with constant-time XOR (no length leak). `401` on any mismatch | Done. Add Cloudflare rate limiting on `/api/publish` if abuse appears |
+| SQL injection | All statements use `.bind()`. `section` is validated against an enum | Done |
+| Stored XSS / malicious links via entry fields | Astro escapes all expressions, and `set:html` is never used. URLs must be `https` and limited to `media.mileswaite.net` / `instagram.com`. Strict schema rejects unknown keys | Done |
+| Oversized or hostile payloads | `415` for non-JSON, `413` above 64 KiB, Zod length limits on every field, at most 20 specs | Done |
+| CSRF on publish | A bearer header is required (browsers do not attach it automatically). JSON-only. Astro `checkOrigin` on | Done |
+| Draft leakage | Every public query filters `published_at IS NOT NULL`. Tested | Done |
+| Clickjacking / MIME sniffing | Middleware sets `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy` | Done. A CSP is a follow-up |
+| Secrets in git | `.gitignore` (`.dev.vars`, `.env*`), placeholders in `wrangler.jsonc`, gitleaks pre-commit, GitHub secret scanning and push protection | Repository settings applied by hand |
+| Vulnerable dependencies | `npm run audit:gate` in CI fails on new high/critical advisories. Accepted ones need a reason and review date. CodeQL. Dependabot | Done. See residual risks |
 
 ## Residual risks
 
-- A public repository means prompts, eval cases, and architecture are world-readable.
-- A no-op tracer when Langfuse keys are absent means you may have no production trace trail until keys are configured.
-- Offline evals only catch what you write cases for; they do not replace live or adversarial testing.
-- Third-party model providers see the prompts and context you send them.
-- List any other accepted risks here, with an owner and a review date.
+- **Astro 5.18.2 has unpatched advisories** (fixed only in Astro 6/7). They are assessed as not reachable with the features this site uses (see `security/audit-allowlist.json`), but an upgrade to the current Astro major is the real fix. Owner: Miles. Review by 2027-03-11.
+- There is a single shared publish token and no per-request audit log. Rotate it with `wrangler secret put PUBLISH_API_TOKEN` if it may have leaked.
+- Cache headers (`s-maxage=300`) mean a bad entry can stay visible at the edge for up to about 5 minutes after it is corrected.
