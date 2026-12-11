@@ -1,0 +1,206 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { listEntries } from "../../lib/entries";
+import { LIST_CACHE_CONTROL } from "../../lib/http";
+
+export const prerender = false;
+
+const { DB } = Astro.locals.runtime.env;
+const entries = DB ? await listEntries(DB) : [];
+Astro.response.headers.set("Cache-Control", LIST_CACHE_CONTROL);
+
+const liveJson = JSON.stringify(entries, null, 2);
+---
+
+<BaseLayout title="API" description="Read/write JSON surface for the modules catalogue.">
+  <section class="px-4 py-10 md:px-6 md:py-14">
+    <header>
+      <p class="font-mono text-[0.75rem] text-muted">API</p>
+      <h1 class="mt-3 text-xl font-medium tracking-tight md:text-2xl">Read/write JSON surface</h1>
+    </header>
+
+    <div class="mt-10 max-w-3xl">
+      <h2 class="font-mono text-[0.6875rem] uppercase tracking-[0.12em] text-muted">Endpoints</h2>
+      <table class="mt-4 w-full border-collapse font-mono text-[0.75rem]">
+        <thead class="sr-only">
+          <tr>
+            <th>Method</th>
+            <th>Path</th>
+            <th>Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="hairline-t">
+            <td class="w-16 py-3 pr-4 align-top text-muted">GET</td>
+            <td class="w-40 py-3 pr-4 align-top">/api/modules</td>
+            <td class="py-3 align-top text-muted">
+              Published entries, JSON array. Optional <code class="text-ink">?section=project</code> or{" "}
+              <code class="text-ink">?section=research</code> filter.
+            </td>
+          </tr>
+          <tr class="hairline-t">
+            <td class="py-3 pr-4 align-top text-muted">GET</td>
+            <td class="py-3 pr-4 align-top">/api/modules/:slug</td>
+            <td class="py-3 align-top text-muted">Single entry by slug, or 404.</td>
+          </tr>
+          <tr class="hairline-t hairline-b">
+            <td class="py-3 pr-4 align-top text-muted">POST</td>
+            <td class="py-3 pr-4 align-top">/api/publish</td>
+            <td class="py-3 align-top text-muted">
+              Authenticated upsert. Requires <code class="text-ink">Authorization: Bearer &lt;token&gt;</code>. Returns
+              503 if publishing disabled, 401 if unauthorized, 400/415/413 for payload errors, 201 created or 200
+              updated.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="mt-10 max-w-3xl">
+      <h2 class="font-mono text-[0.6875rem] uppercase tracking-[0.12em] text-muted">POST /api/publish payload</h2>
+      <table class="mt-4 w-full border-collapse font-mono text-[0.75rem]">
+        <thead class="sr-only">
+          <tr>
+            <th>Field</th>
+            <th>Type</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="hairline-t">
+            <td class="w-32 py-2 pr-4 align-top">slug</td>
+            <td class="w-28 py-2 pr-4 align-top text-muted">string</td>
+            <td class="py-2 align-top text-muted">Lowercase kebab-case, max 120 chars. Upsert key.</td>
+          </tr>
+          <tr class="hairline-t">
+            <td class="py-2 pr-4 align-top">code</td>
+            <td class="py-2 pr-4 align-top text-muted">string</td>
+            <td class="py-2 align-top text-muted">
+              Display code: <code class="text-ink">001</code>, <code class="text-ink">R-001</code>
+            </td>
+          </tr>
+          <tr class="hairline-t">
+            <td class="py-2 pr-4 align-top">section</td>
+            <td class="py-2 pr-4 align-top text-muted">string</td>
+            <td class="py-2 align-top text-muted">
+              <code class="text-ink">project</code> or <code class="text-ink">research</code>
+            </td>
+          </tr>
+          <tr class="hairline-t">
+            <td class="py-2 pr-4 align-top">title</td>
+            <td class="py-2 pr-4 align-top text-muted">string</td>
+            <td class="py-2 align-top text-muted">1–200 chars.</td>
+          </tr>
+          <tr class="hairline-t">
+            <td class="py-2 pr-4 align-top">summary</td>
+            <td class="py-2 pr-4 align-top text-muted">string?</td>
+            <td class="py-2 align-top text-muted">Max 2000 chars. Default empty.</td>
+          </tr>
+          <tr class="hairline-t">
+            <td class="py-2 pr-4 align-top">media_url</td>
+            <td class="py-2 pr-4 align-top text-muted">string</td>
+            <td class="py-2 align-top text-muted">HTTPS URL on media.mileswaite.net</td>
+          </tr>
+          <tr class="hairline-t">
+            <td class="py-2 pr-4 align-top">poster_url</td>
+            <td class="py-2 pr-4 align-top text-muted">string?</td>
+            <td class="py-2 align-top text-muted">HTTPS URL on media.mileswaite.net or null.</td>
+          </tr>
+          <tr class="hairline-t">
+            <td class="py-2 pr-4 align-top">aspect_ratio</td>
+            <td class="py-2 pr-4 align-top text-muted">string?</td>
+            <td class="py-2 align-top text-muted">
+              <code class="text-ink">4:5</code>, <code class="text-ink">16:9</code>, etc. Default{" "}
+              <code class="text-ink">16:9</code>.
+            </td>
+          </tr>
+          <tr class="hairline-t">
+            <td class="py-2 pr-4 align-top">instagram_url</td>
+            <td class="py-2 pr-4 align-top text-muted">string?</td>
+            <td class="py-2 align-top text-muted">HTTPS instagram.com URL or null.</td>
+          </tr>
+          <tr class="hairline-t">
+            <td class="py-2 pr-4 align-top">specs</td>
+            <td class="py-2 pr-4 align-top text-muted">object?</td>
+            <td class="py-2 align-top text-muted">Key-value pairs, max 20 entries. Default empty.</td>
+          </tr>
+          <tr class="hairline-t">
+            <td class="py-2 pr-4 align-top">sort_order</td>
+            <td class="py-2 pr-4 align-top text-muted">number?</td>
+            <td class="py-2 align-top text-muted">Display sort. Default 0.</td>
+          </tr>
+          <tr class="hairline-t hairline-b">
+            <td class="py-2 pr-4 align-top">published_at</td>
+            <td class="py-2 pr-4 align-top text-muted">string?</td>
+            <td class="py-2 align-top text-muted">
+              ISO date/datetime, omit for now, <code class="text-ink">null</code> for draft.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="mt-10 max-w-3xl">
+      <h2 class="font-mono text-[0.6875rem] uppercase tracking-[0.12em] text-muted">Example request</h2>
+      <div class="api-code-block hairline-t hairline-b mt-4 flex items-start justify-between gap-4 bg-surface px-4 py-3">
+        <pre class="overflow-x-auto font-mono text-[0.75rem] leading-relaxed"><code id="curl-example">curl https://modules.mileswaite.net/api/modules</code></pre>
+        <button
+          type="button"
+          class="copy-btn flex-shrink-0 font-mono text-[0.6875rem] uppercase tracking-[0.12em] text-muted transition-colors hover:text-ink"
+          data-copy-target="curl-example"
+        >
+          Copy
+        </button>
+      </div>
+    </div>
+
+    <div class="mt-10 max-w-3xl">
+      <div class="flex items-baseline justify-between gap-4">
+        <h2 class="font-mono text-[0.6875rem] uppercase tracking-[0.12em] text-muted">Live response</h2>
+        <a
+          href="/api/modules"
+          class="font-mono text-[0.6875rem] uppercase tracking-[0.12em] text-muted transition-colors hover:text-ink"
+        >
+          Raw JSON
+        </a>
+      </div>
+      <div class="api-code-block hairline-t hairline-b mt-4 bg-surface">
+        <div class="flex items-center justify-end px-4 py-2">
+          <button
+            type="button"
+            class="copy-btn font-mono text-[0.6875rem] uppercase tracking-[0.12em] text-muted transition-colors hover:text-ink"
+            data-copy-target="live-json"
+          >
+            Copy
+          </button>
+        </div>
+        <pre
+          id="live-json"
+          class="max-h-96 overflow-auto px-4 pb-4 font-mono text-[0.6875rem] leading-relaxed"
+        ><code>{liveJson || "[]"}</code></pre>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  for (const button of document.querySelectorAll<HTMLButtonElement>(".copy-btn")) {
+    button.addEventListener("click", async () => {
+      const targetId = button.dataset.copyTarget;
+      if (!targetId) return;
+      const target = document.getElementById(targetId);
+      if (!target) return;
+      const text = target.textContent ?? "";
+      try {
+        await navigator.clipboard.writeText(text);
+        const original = button.textContent;
+        button.textContent = "Copied";
+        setTimeout(() => {
+          button.textContent = original;
+        }, 1500);
+      } catch {
+        // Clipboard API unavailable
+      }
+    });
+  }
+</script>

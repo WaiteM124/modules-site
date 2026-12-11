@@ -24,8 +24,7 @@
     {
       "binding": "DB",
       "database_name": "modules-db",
-      // Replace with the id printed by `npx wrangler d1 create modules-db`.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "1728bd22-2f0b-49bd-a70b-b5a0a997d7ed",
       "migrations_dir": "migrations",
     },
   ],
