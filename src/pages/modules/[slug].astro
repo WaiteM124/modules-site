@@ -1,15 +1,17 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import { getEntry } from "../../lib/entries";
+import VideoPlayer from "../../components/VideoPlayer.astro";
+import { getEntry, getAdjacentEntries } from "../../lib/entries";
 import { LIST_CACHE_CONTROL } from "../../lib/http";
 import { SLUG_PATTERN } from "../../lib/schema";
-import { cssAspectRatio, specRows } from "../../lib/specs";
+import { specRows } from "../../lib/specs";
 
 export const prerender = false;
 
 const { slug } = Astro.params;
 const { DB } = Astro.locals.runtime.env;
 const entry = DB && slug && SLUG_PATTERN.test(slug) ? await getEntry(DB, slug) : null;
+const adjacent = entry && DB ? await getAdjacentEntries(DB, entry) : { prev: null, next: null };
 
 if (entry) {
   Astro.response.headers.set("Cache-Control", LIST_CACHE_CONTROL);
@@ -20,6 +22,7 @@ if (entry) {
 
 const rows = entry ? specRows(entry) : [];
 const sectionHref = entry?.section === "research" ? "/research" : "/";
+const transitionName = entry ? `module-${entry.slug}` : undefined;
 ---
 
 {entry ? (
@@ -28,37 +31,14 @@ const sectionHref = entry?.section === "research" ? "/research" : "/";
     description={entry.summary || undefined}
     image={entry.poster_url}
     active={entry.section === "research" ? "research" : "projects"}
+    transitionName={transitionName}
   >
-    <article>
-      <div class="flex justify-center bg-black">
-        <video
-          id="module-player"
-          class="block max-h-[calc(100svh-var(--header-h))] w-full object-contain"
-          style={`aspect-ratio: ${cssAspectRatio(entry.aspect_ratio)}`}
-          src={entry.media_url}
-          poster={entry.poster_url ?? undefined}
-          autoplay
-          muted
-          loop
-          playsinline
-          preload="auto"
-          aria-label={`${entry.title}, video`}
-        />
-      </div>
-
-      <div class="hairline-b flex h-10 items-center justify-between px-4 font-mono text-[0.6875rem] text-muted md:px-6">
-        <span>
-          {entry.code} · {entry.aspect_ratio}
-        </span>
-        <button
-          type="button"
-          id="sound-toggle"
-          class="cursor-pointer uppercase tracking-[0.12em] transition-colors hover:text-ink"
-          aria-pressed="false"
-        >
-          Sound off
-        </button>
-      </div>
+    <article
+      data-module-detail
+      data-prev-href={adjacent.prev ? `/modules/${adjacent.prev.slug}` : undefined}
+      data-next-href={adjacent.next ? `/modules/${adjacent.next.slug}` : undefined}
+    >
+      <VideoPlayer entry={entry} transitionName={transitionName} />
 
       <div class="grid gap-10 px-4 py-10 md:grid-cols-12 md:px-6 md:py-14">
         <header class="md:col-span-5">
@@ -67,7 +47,7 @@ const sectionHref = entry?.section === "research" ? "/research" : "/";
           {entry.summary && (
             <p class="mt-6 max-w-[52ch] text-[0.9375rem] leading-relaxed text-muted">{entry.summary}</p>
           )}
-          <div class="label mt-10 flex gap-6">
+          <div class="label mt-10 flex flex-wrap gap-6">
             <a href={sectionHref} class="text-muted transition-colors hover:text-ink">
               Index
             </a>
@@ -79,6 +59,24 @@ const sectionHref = entry?.section === "research" ? "/research" : "/";
                 class="text-muted transition-colors hover:text-ink"
               >
                 Instagram Reel
+              </a>
+            )}
+            {adjacent.prev && (
+              <a
+                href={`/modules/${adjacent.prev.slug}`}
+                class="text-muted transition-colors hover:text-ink"
+                data-nav-prev
+              >
+                Prev
+              </a>
+            )}
+            {adjacent.next && (
+              <a
+                href={`/modules/${adjacent.next.slug}`}
+                class="text-muted transition-colors hover:text-ink"
+                data-nav-next
+              >
+                Next
               </a>
             )}
           </div>
@@ -113,20 +111,79 @@ const sectionHref = entry?.section === "research" ? "/research" : "/";
 )}
 
 <script>
-  const player = document.querySelector<HTMLVideoElement>("#module-player");
-  const toggle = document.querySelector<HTMLButtonElement>("#sound-toggle");
-
-  if (player && toggle) {
-    const render = (): void => {
-      toggle.textContent = player.muted ? "Sound off" : "Sound on";
-      toggle.setAttribute("aria-pressed", String(!player.muted));
-    };
-    toggle.addEventListener("click", () => {
-      player.muted = !player.muted;
-      if (!player.muted) void player.play().catch(() => undefined);
-      render();
-    });
-    player.addEventListener("volumechange", render);
-    render();
+  function isInputFocused(): boolean {
+    const active = document.activeElement;
+    if (!active) return false;
+    const tagName = active.tagName.toLowerCase();
+    return (
+      tagName === "input" || tagName === "textarea" || tagName === "select" || (active as HTMLElement).isContentEditable
+    );
   }
+
+  function handleKeyboardShortcuts(event: KeyboardEvent): void {
+    if (isInputFocused()) return;
+
+    const detail = document.querySelector<HTMLElement>("[data-module-detail]");
+    const video = document.querySelector<HTMLVideoElement>("#module-player");
+    const container = document.querySelector<HTMLElement>("[data-video-player]");
+
+    switch (event.key.toLowerCase()) {
+      case " ":
+        event.preventDefault();
+        if (video) {
+          if (video.paused) {
+            void video.play().catch(() => undefined);
+          } else {
+            video.pause();
+          }
+        }
+        break;
+      case "m":
+        if (video) {
+          video.muted = !video.muted;
+          if (!video.muted) void video.play().catch(() => undefined);
+        }
+        break;
+      case "f":
+        if (container) {
+          if (document.fullscreenElement) {
+            void document.exitFullscreen();
+          } else {
+            void container.requestFullscreen().catch(() => undefined);
+          }
+        }
+        break;
+      case "arrowleft":
+        if (!event.shiftKey) {
+          const prevHref = detail?.dataset.prevHref;
+          if (prevHref) {
+            event.preventDefault();
+            window.location.href = prevHref;
+          }
+        }
+        break;
+      case "arrowright":
+        if (!event.shiftKey) {
+          const nextHref = detail?.dataset.nextHref;
+          if (nextHref) {
+            event.preventDefault();
+            window.location.href = nextHref;
+          }
+        }
+        break;
+    }
+  }
+
+  function initKeyboardShortcuts(): void {
+    document.removeEventListener("keydown", handleKeyboardShortcuts);
+    document.addEventListener("keydown", handleKeyboardShortcuts);
+  }
+
+  function cleanupKeyboardShortcuts(): void {
+    document.removeEventListener("keydown", handleKeyboardShortcuts);
+  }
+
+  initKeyboardShortcuts();
+  document.addEventListener("astro:page-load", initKeyboardShortcuts);
+  document.addEventListener("astro:before-swap", cleanupKeyboardShortcuts);
 </script>

@@ -1,0 +1,86 @@
+---
+import type { Entry } from "../lib/types";
+import { formatTileMeta } from "../lib/tile-meta";
+import { specRows } from "../lib/specs";
+
+interface Props {
+  entry: Entry;
+}
+
+const { entry } = Astro.props;
+const href = `/modules/${entry.slug}`;
+const tileMeta = formatTileMeta(entry);
+const transitionName = `module-${entry.slug}`;
+const rows = specRows(entry).slice(0, 4);
+---
+
+<article class="hero-tile grid gap-[2px] bg-canvas md:grid-cols-12" data-hero-tile>
+  <a href={href} class="relative block aspect-[4/5] overflow-hidden bg-surface md:col-span-7" data-tile>
+    <div
+      class="absolute inset-0"
+      style={`view-transition-name: ${transitionName}`}
+      data-transition-name={transitionName}
+    >
+      {entry.poster_url && (
+        <img
+          src={entry.poster_url}
+          alt=""
+          class="absolute inset-0 h-full w-full object-cover"
+          loading="eager"
+          decoding="async"
+        />
+      )}
+      <video
+        class:list={[
+          "absolute inset-0 h-full w-full object-cover transition-opacity duration-300",
+          entry.poster_url ? "opacity-0" : "opacity-100",
+        ]}
+        data-src={entry.media_url}
+        data-has-poster={entry.poster_url ? "true" : "false"}
+        muted
+        loop
+        playsinline
+        preload="metadata"
+        disablepictureinpicture
+        aria-hidden="true"
+        tabindex="-1"
+      ></video>
+    </div>
+  </a>
+
+  <div class="flex flex-col justify-between bg-surface p-6 md:col-span-5 md:p-8">
+    <div>
+      <div class="flex items-baseline justify-between gap-4">
+        <span class="font-mono text-[0.75rem] text-muted">{entry.code}</span>
+        {tileMeta && (
+          <span class="font-mono text-[0.6875rem] text-muted" data-tile-meta>
+            {tileMeta}
+          </span>
+        )}
+      </div>
+
+      <h2 class="mt-4 text-xl font-medium leading-tight tracking-tight md:text-2xl">{entry.title}</h2>
+
+      {entry.summary && <p class="mt-5 max-w-[48ch] text-[0.875rem] leading-relaxed text-muted">{entry.summary}</p>}
+
+      {rows.length > 0 && (
+        <table class="mt-8 w-full border-collapse font-mono text-[0.6875rem]">
+          <tbody>
+            {rows.map((row) => (
+              <tr class="hairline-t">
+                <th scope="row" class="w-2/5 py-2 pr-4 text-left align-top font-normal text-muted">
+                  {row.label}
+                </th>
+                <td class="py-2 align-top">{row.value}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+
+    <a href={href} class="label mt-10 inline-block self-start text-muted transition-colors hover:text-ink">
+      OPEN
+    </a>
+  </div>
+</article>

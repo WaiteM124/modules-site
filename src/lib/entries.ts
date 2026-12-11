@@ -66,6 +66,32 @@ export async function getEntry(
   return row ? toEntry(row) : null;
 }
 
+export interface AdjacentEntries {
+  prev: Entry | null;
+  next: Entry | null;
+}
+
+/** Get adjacent (prev/next) entries for navigation, in display order within the same section. */
+export async function getAdjacentEntries(db: D1Like, entry: Entry): Promise<AdjacentEntries> {
+  const { results } = await db
+    .prepare(
+      `SELECT ${COLUMNS} FROM entries
+       WHERE published_at IS NOT NULL AND section = ?
+       ORDER BY sort_order ASC, code ASC, id ASC`,
+    )
+    .bind(entry.section)
+    .all<EntryRow>();
+
+  const entries = results.map(toEntry);
+  const index = entries.findIndex((e) => e.slug === entry.slug);
+  if (index === -1) return { prev: null, next: null };
+
+  return {
+    prev: index > 0 ? (entries[index - 1] ?? null) : null,
+    next: index < entries.length - 1 ? (entries[index + 1] ?? null) : null,
+  };
+}
+
 /** Insert or update an entry keyed by slug. `created` is true for a new slug. */
 export async function upsertEntry(
   db: D1Like,

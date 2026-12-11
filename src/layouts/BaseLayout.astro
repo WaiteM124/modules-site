@@ -1,4 +1,5 @@
 ---
+import { ClientRouter } from "astro:transitions";
 import "@fontsource/inter/400.css";
 import "@fontsource/inter/500.css";
 import "@fontsource/ibm-plex-mono/400.css";
@@ -11,6 +12,7 @@ interface Props {
   description?: string | undefined;
   image?: string | null | undefined;
   active?: "projects" | "research" | undefined;
+  transitionName?: string | undefined;
 }
 
 const SITE_NAME = "Miles Waite / Modules";
@@ -19,6 +21,7 @@ const {
   description = "Index of real-time TouchDesigner audiovisual modules by Miles Waite.",
   image,
   active,
+  transitionName,
 } = Astro.props;
 const fullTitle = title ? `${title} — ${SITE_NAME}` : SITE_NAME;
 const canonical = new URL(Astro.url.pathname, Astro.site);
@@ -30,7 +33,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <script is:inline>
-      // Apply the stored theme before first paint (default: dark).
+      // Apply the stored theme before first paint (default: dark, ignores prefers-color-scheme).
       (() => {
         let theme = "dark";
         try {
@@ -43,6 +46,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
         document.documentElement.style.colorScheme = theme;
       })();
     </script>
+    <ClientRouter />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
@@ -58,7 +62,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
   </head>
   <body class="flex min-h-svh flex-col bg-canvas text-ink">
     <Header active={active} />
-    <main class="flex-1 pt-(--header-h)">
+    <main class="flex-1 pt-(--header-h)" data-transition-name={transitionName}>
       <slot />
     </main>
     <Footer />

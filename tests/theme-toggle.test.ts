@@ -49,3 +49,13 @@ describe("Theme toggle", () => {
     expect(visibleText(document.body)).toBe("Miles Waite / Modules Projects Research L / D");
   });
 });
+
+describe("Dark mode default", () => {
+  it("dark button is pressed by default", async () => {
+    const document = await render(ThemeToggle);
+    const darkButton = document.querySelector('[data-theme-option="dark"]');
+    const lightButton = document.querySelector('[data-theme-option="light"]');
+    expect(darkButton?.getAttribute("aria-pressed")).toBe("true");
+    expect(lightButton?.getAttribute("aria-pressed")).toBe("false");
+  });
+});
