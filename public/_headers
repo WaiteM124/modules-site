@@ -1,0 +1,17 @@
+# Workers Assets headers for responses the Worker (and so src/middleware.ts) never sees:
+# prerendered /research pages, /_astro/* build output, and favicon.svg.
+# Values mirror src/lib/security-headers.ts; tests/security-headers.test.ts fails on any drift.
+# Prerendered HTML keeps the Workers Assets default (ETag revalidation); see ADR 0002.
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'sha256-cQdb8k55IDBZ7f5XHOGmYhciMpa+/kJaz6o5K/ZCsoA='; style-src 'self' 'unsafe-inline'; img-src 'self' https://media.mileswaite.net data:; media-src 'self' https://media.mileswaite.net; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
+
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/favicon.svg
+  Cache-Control: public, max-age=86400

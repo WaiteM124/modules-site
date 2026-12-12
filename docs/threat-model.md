@@ -38,7 +38,7 @@
 | Oversized or hostile payloads | `415` for non-JSON, `413` above 64 KiB, Zod length limits on every field, at most 20 specs | Done |
 | CSRF on publish | A bearer header is required (browsers do not attach it automatically). JSON-only. Astro `checkOrigin` on | Done |
 | Draft leakage | Every public query filters `published_at IS NOT NULL`. Tested | Done |
-| Clickjacking / MIME sniffing | Middleware sets `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy` | Done. A CSP is a follow-up |
+| Clickjacking / MIME sniffing / script injection | `src/lib/security-headers.ts`: `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, and a CSP. Applied by the middleware to Worker responses and by `public/_headers` to Workers Assets responses (ADR 0002) | Done. CSP is Report-Only; enforcing mode is a follow-up |
 | Secrets in git | `.gitignore` (`.dev.vars`, `.env*`), placeholders in `wrangler.jsonc`, gitleaks pre-commit, GitHub secret scanning and push protection | Repository settings applied by hand |
 | Vulnerable dependencies | `npm run audit:gate` in CI fails on new high/critical advisories. Accepted ones need a reason and review date. CodeQL. Dependabot | Done. See residual risks |
 

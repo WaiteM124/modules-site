@@ -6,6 +6,7 @@ import "@fontsource/ibm-plex-mono/400.css";
 import "../styles/global.css";
 import Footer from "../components/Footer.astro";
 import Header from "../components/Header.astro";
+import { THEME_SCRIPT } from "../lib/theme-script";
 
 interface Props {
   title?: string | undefined;
@@ -33,20 +34,8 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? SITE_URL);
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <script is:inline>
-      // Apply the stored theme before first paint (default: dark, ignores prefers-color-scheme).
-      (() => {
-        let theme = "dark";
-        try {
-          const stored = localStorage.getItem("theme");
-          if (stored === "light" || stored === "dark") theme = stored;
-        } catch {
-          // Storage unavailable: keep the default.
-        }
-        document.documentElement.dataset.theme = theme;
-        document.documentElement.style.colorScheme = theme;
-      })();
-    </script>
+    {/* Theme before first paint. A fixed constant (never entry data); its hash is in the CSP. */}
+    <script is:inline set:html={THEME_SCRIPT} />
     <ClientRouter />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />

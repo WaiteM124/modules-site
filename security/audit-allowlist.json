@@ -4,8 +4,8 @@
     {
       "package": "astro",
       "ids": ["GHSA-2pvr-wf23-7pc7", "GHSA-8hv8-536x-4wqp", "GHSA-26w7-cxv4-gfx2"],
-      "reason": "No Astro 5.x patch exists; fixed only in Astro 6/7. Not reachable here: no prerendered error pages (404 is rendered on demand), no dynamic slot names, and no image optimisation (imageService is passthrough; no astro:assets, no sharp at runtime). Tracked by the Astro 7 upgrade follow-up.",
-      "review_by": "2027-03-11"
+      "reason": "No Astro 5.x patch exists; fixed only in Astro 6/7. Re-checked 2026-12-12 after <ClientRouter /> and prerendered /research pages were added. GHSA-2pvr (SSRF in prerendered error page fetch): /research pages are prerendered, but no error page is: 404.astro renders on demand and there is no 500.astro. GHSA-8hv8 (slot name XSS): no dynamic slot names. GHSA-26w7 (AVIF optimisation RCE): imageService is passthrough; no astro:assets, no sharp at runtime. Tracked by the Astro major upgrade (Phase 4).",
+      "review_by": "2027-03-12"
     },
     {
       "package": "zod",
