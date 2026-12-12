@@ -16,6 +16,7 @@ interface Props {
 }
 
 const SITE_NAME = "Miles Waite / Modules";
+const SITE_URL = "https://modules.mileswaite.net";
 const {
   title,
   description = "Index of real-time TouchDesigner audiovisual modules by Miles Waite.",
@@ -24,7 +25,7 @@ const {
   transitionName,
 } = Astro.props;
 const fullTitle = title ? `${title} — ${SITE_NAME}` : SITE_NAME;
-const canonical = new URL(Astro.url.pathname, Astro.site);
+const canonical = new URL(Astro.url.pathname, Astro.site ?? SITE_URL);
 ---
 
 <!doctype html>

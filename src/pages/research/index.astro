@@ -1,0 +1,56 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getAllResearchEntries } from "../../data/research";
+
+export const prerender = true;
+
+const entries = getAllResearchEntries();
+---
+
+<BaseLayout title="Research" active="research">
+  <div class="px-4 py-10 md:px-6 md:py-14">
+    <header class="mb-10">
+      <h1 class="font-mono text-[0.6875rem] uppercase tracking-[0.12em] text-muted">Research</h1>
+    </header>
+
+    {entries.length === 0 ? (
+      <p class="font-mono text-[0.75rem] text-muted">No entries.</p>
+    ) : (
+      <table class="w-full border-collapse font-mono text-[0.75rem]">
+        <caption class="sr-only">Research index</caption>
+        <thead>
+          <tr class="hairline-b text-left text-muted">
+            <th scope="col" class="w-16 py-3 pr-4 font-normal">
+              No.
+            </th>
+            <th scope="col" class="w-28 py-3 pr-4 font-normal">
+              Date
+            </th>
+            <th scope="col" class="py-3 pr-4 font-normal">
+              Title
+            </th>
+            <th scope="col" class="hidden py-3 font-normal md:table-cell">
+              Summary
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {entries.map((entry) => (
+            <tr class="hairline-b group transition-colors hover:bg-surface">
+              <td class="py-4 pr-4 align-top text-muted">{entry.number}</td>
+              <td class="py-4 pr-4 align-top text-muted">{entry.date}</td>
+              <td class="py-4 pr-4 align-top">
+                <a href={`/research/${entry.slug}`} class="text-ink transition-colors group-hover:text-ink">
+                  {entry.title}
+                </a>
+              </td>
+              <td class="hidden py-4 align-top text-muted md:table-cell">
+                <span class="line-clamp-2">{entry.videoCaption}</span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    )}
+  </div>
+</BaseLayout>

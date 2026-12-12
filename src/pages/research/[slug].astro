@@ -1,0 +1,153 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import VideoPlayer from "../../components/VideoPlayer.astro";
+import { getResearchEntry, getAllResearchEntries } from "../../data/research";
+import type { Entry } from "../../lib/types";
+
+export const prerender = true;
+
+export function getStaticPaths() {
+  return getAllResearchEntries().map((entry) => ({
+    params: { slug: entry.slug },
+  }));
+}
+
+const { slug } = Astro.params;
+const research = slug ? getResearchEntry(slug) : undefined;
+
+if (!research) {
+  return Astro.redirect("/404");
+}
+
+const entryAdapter: Entry = {
+  slug: research.slug,
+  code: research.code,
+  section: "research",
+  title: research.title,
+  summary: research.overview,
+  media_url: research.videoUrl,
+  poster_url: research.posterUrl,
+  aspect_ratio: "1:1",
+  instagram_url: null,
+  specs: { format: "1080x1080 · 60 fps · 22.5s" },
+  sort_order: parseInt(research.number, 10),
+  published_at: research.date,
+};
+
+const transitionName = `research-${research.slug}`;
+---
+
+<BaseLayout
+  title={`${research.code} ${research.title}`}
+  description={research.overview}
+  image={research.posterUrl}
+  active="research"
+  transitionName={transitionName}
+>
+  <article data-research-entry>
+    <VideoPlayer entry={entryAdapter} transitionName={transitionName} />
+
+    <div class="px-4 py-10 md:px-6 md:py-14">
+      <header class="mb-10">
+        <div class="flex items-center gap-3 font-mono text-[0.6875rem] uppercase tracking-[0.12em] text-muted">
+          <a href="/research" class="transition-colors hover:text-ink">
+            Research
+          </a>
+          <span class="text-line">/</span>
+          <span>{research.number}</span>
+        </div>
+        <p class="mt-2 font-mono text-[0.6875rem] text-muted">{research.date}</p>
+        <h1 class="mt-4 text-xl leading-tight font-medium tracking-tight md:text-2xl">{research.title}</h1>
+      </header>
+
+      <p class="mb-2 font-mono text-[0.6875rem] text-muted">{research.videoCaption}</p>
+
+      <section class="mt-10">
+        <h2 class="font-mono text-[0.6875rem] uppercase tracking-[0.12em] text-muted">Overview</h2>
+        <p class="mt-4 max-w-[72ch] text-[0.9375rem] leading-relaxed text-muted">{research.overview}</p>
+      </section>
+
+      <section class="mt-14">
+        <h2 class="font-mono text-[0.6875rem] uppercase tracking-[0.12em] text-muted">Progression</h2>
+        <ol class="mt-6 space-y-8">
+          {research.progression.map((step) => (
+            <li class="grid gap-3 md:grid-cols-12">
+              <div class="font-mono text-[0.75rem] text-muted md:col-span-1">{step.number}</div>
+              <div class="md:col-span-11">
+                <h3 class="font-mono text-[0.75rem] text-ink">{step.title}</h3>
+                <p class="mt-2 max-w-[72ch] text-[0.875rem] leading-relaxed text-muted">{step.content}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section class="mt-14">
+        <h2 class="font-mono text-[0.6875rem] uppercase tracking-[0.12em] text-muted">Measurements</h2>
+        <div class="mt-6 overflow-x-auto">
+          <table class="w-full min-w-[640px] border-collapse font-mono text-[0.75rem]">
+            <caption class="sr-only">Lateral drift measurements across rendering passes</caption>
+            <thead>
+              <tr class="hairline-b text-left text-muted">
+                <th scope="col" class="py-3 pr-4 font-normal">
+                  Pass
+                </th>
+                <th scope="col" class="py-3 pr-4 font-normal">
+                  Resolution
+                </th>
+                <th scope="col" class="py-3 pr-4 font-normal">
+                  Lateral Drift (std)
+                </th>
+                <th scope="col" class="py-3 pr-4 font-normal">
+                  Core Width
+                </th>
+                <th scope="col" class="py-3 font-normal">
+                  Notes
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {research.measurements.map((row) => (
+                <tr class="hairline-b">
+                  <td class="py-3 pr-4 align-top">{row.pass}</td>
+                  <td class="py-3 pr-4 align-top text-muted">{row.resolution}</td>
+                  <td class="py-3 pr-4 align-top text-muted">{row.lateralDrift}</td>
+                  <td class="py-3 pr-4 align-top text-muted">{row.coreWidth}</td>
+                  <td class="py-3 align-top text-muted">{row.notes}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="mt-14">
+        <h2 class="font-mono text-[0.6875rem] uppercase tracking-[0.12em] text-muted">System / Parameters</h2>
+        <dl class="mt-6 grid gap-4 font-mono text-[0.75rem] md:grid-cols-2">
+          <div class="hairline-t pt-4">
+            <dt class="text-muted">Pipeline</dt>
+            <dd class="mt-1 text-ink">{research.system.pipeline}</dd>
+          </div>
+          <div class="hairline-t pt-4">
+            <dt class="text-muted">Parameters</dt>
+            <dd class="mt-1 text-ink">{research.system.parameters}</dd>
+          </div>
+          <div class="hairline-t pt-4">
+            <dt class="text-muted">Cook Time</dt>
+            <dd class="mt-1 text-ink">{research.system.cookTime}</dd>
+          </div>
+          <div class="hairline-t pt-4">
+            <dt class="text-muted">Hardware</dt>
+            <dd class="mt-1 text-ink">{research.system.hardware}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <footer class="label mt-14 flex flex-wrap gap-6">
+        <a href="/research" class="text-muted transition-colors hover:text-ink">
+          Index
+        </a>
+      </footer>
+    </div>
+  </article>
+</BaseLayout>
