@@ -14,5 +14,5 @@ Canonical detail: `AGENTS.md` → "Publish API contract"; ADR `docs/decisions/00
 - Schema changes are new numbered files in `migrations/`; never edit an applied migration.
 - Public reads (pages and `GET /api/modules*`) only return entries with `published_at IS NOT NULL`.
 - Media URLs must be on `https://media.mileswaite.net`; do not widen this without an ADR.
-- `wrangler.jsonc` keeps placeholder IDs. Never commit real account or database IDs.
+- `wrangler.jsonc` may hold resource IDs Workers Builds needs (the D1 `database_id`). Never commit secrets, tokens, or Cloudflare account IDs.
 - Tests use `tests/helpers/d1.ts` (real migrations on `node:sqlite`); add a test for every new status code or route.

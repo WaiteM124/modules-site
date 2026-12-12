@@ -67,14 +67,14 @@ curl -X POST https://modules.mileswaite.net/api/publish \
 ```bash
 npx wrangler login
 npx wrangler d1 create modules-db                 # prints the database_id
-#   set that database_id in wrangler.jsonc on your machine only (see note below)
+#   set that database_id in wrangler.jsonc (see note below)
 npx wrangler d1 migrations apply modules-db --remote
 npx wrangler secret put PUBLISH_API_TOKEN         # paste a value from: openssl rand -base64 32
 npm run build
 npx wrangler deploy
 ```
 
-`wrangler.jsonc` keeps a placeholder `database_id`. Do not commit the real one: after editing it locally, run `git update-index --skip-worktree wrangler.jsonc` so the change stays out of commits. The custom domain route (`modules.mileswaite.net`) is created by `wrangler deploy`, provided the `mileswaite.net` zone is on the same Cloudflare account.
+`wrangler.jsonc` holds the real D1 `database_id`, because Workers Builds deploys from the committed file. It is a resource identifier, not a credential. Secrets, tokens, and the Cloudflare account ID are never committed. The custom domain route (`modules.mileswaite.net`) is created by `wrangler deploy`, provided the `mileswaite.net` zone is on the same Cloudflare account.
 
 ## Repository standards
 

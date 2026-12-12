@@ -14,7 +14,8 @@
 | `PUBLISH_API_TOKEN` | Critical | Whoever holds it can change every entry. Kept as a Wrangler secret and in a local `.dev.vars` only |
 | D1 `entries` content | Medium | Public once published. Its integrity matters (defacement, malicious links) |
 | Draft entries (`published_at` null) | Low–medium | Unreleased work. Never returned by public routes |
-| Cloudflare account / database IDs | Medium | Never committed. Placeholders only |
+| Cloudflare account ID | Medium | Never committed |
+| D1 `database_id` | Low | Committed in `wrangler.jsonc` for Workers Builds. An identifier, not a credential: using it needs an authenticated Cloudflare account |
 | Source code | Low | Public repository |
 
 ## Trust boundaries
@@ -39,7 +40,7 @@
 | CSRF on publish | A bearer header is required (browsers do not attach it automatically). JSON-only. Astro `checkOrigin` on | Done |
 | Draft leakage | Every public query filters `published_at IS NOT NULL`. Tested | Done |
 | Clickjacking / MIME sniffing | Middleware sets `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy` | Done. A CSP is a follow-up |
-| Secrets in git | `.gitignore` (`.dev.vars`, `.env*`), placeholders in `wrangler.jsonc`, gitleaks pre-commit, GitHub secret scanning and push protection | Repository settings applied by hand |
+| Secrets in git | `.gitignore` (`.dev.vars`, `.env*`), no secrets in `wrangler.jsonc`, gitleaks pre-commit, GitHub secret scanning and push protection | Repository settings applied by hand |
 | Vulnerable dependencies | `npm run audit:gate` in CI fails on new high/critical advisories. Accepted ones need a reason and review date. CodeQL. Dependabot | Done. See residual risks |
 
 ## Residual risks

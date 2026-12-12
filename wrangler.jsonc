@@ -1,5 +1,6 @@
 // Cloudflare Workers configuration for modules.mileswaite.net.
-// Placeholders only: never commit real account IDs, database IDs, or secrets.
+// Never commit secrets, tokens, private keys, or Cloudflare account IDs here.
+// Resource IDs that Workers Builds needs (the D1 database_id) are allowed: they are not credentials.
 // PUBLISH_API_TOKEN is a secret: set it with `npx wrangler secret put PUBLISH_API_TOKEN`.
 {
   "$schema": "node_modules/wrangler/config-schema.json",

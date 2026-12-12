@@ -8,7 +8,7 @@ alwaysApply: true
 Canonical detail: `AGENTS.md`. When a rule here and that file conflict, `AGENTS.md` wins.
 
 - **Every change goes through a pull request.** Do not commit or push straight to `main`, including from a local machine.
-- **No secrets.** Never commit tokens, private keys, Cloudflare account IDs, or real D1 database IDs. `wrangler.jsonc` and `.env.example` hold placeholders only; local secrets live in `.dev.vars` (git-ignored).
+- **No secrets.** Never commit secrets, tokens, private keys, or Cloudflare account IDs. The D1 `database_id` in `wrangler.jsonc` is a resource identifier Workers Builds needs and may be committed. `.env.example` holds placeholders only; local secrets live in `.dev.vars` (git-ignored).
 - **Never invent metrics or results.** Report only what was actually run and measured. Never invent entry specs, dates, or durations.
 - **Never use client code or data**, and never name client systems or projects.
 - **Tests are the spec.** Do not delete, skip, or weaken tests or the audit allowlist solely to make CI pass.
