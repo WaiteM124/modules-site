@@ -35,6 +35,8 @@ export interface ResearchEntry {
     cookTime: string;
     hardware: string;
   };
+  /** Optional measurements-table headings; defaults to the Research 001 headings. */
+  measurementColumns?: [string, string, string, string, string];
 }
 
 export const researchEntries: ResearchEntry[] = [
@@ -110,6 +112,91 @@ export const researchEntries: ResearchEntry[] = [
       parameters: "Lineweight 0.4 · Springtail 0.1 · Springdamping 0.9 · Springrotspeed 16°/s",
       cookTime:
         "0.12–0.20 ms (spring_sdf) + 0.03 ms (sdf_down) + 0.03–0.04 ms (sdf_comp) vs 0.44 ms 3D render · 60 fps",
+      hardware: "TouchDesigner 2025.33550 (Non-Commercial) · Intel UHD 630",
+    },
+  },
+  {
+    slug: "002-tilted-sdf-ellipse",
+    code: "R-002",
+    number: "002",
+    date: "2026-12-12",
+    title: "3D-Tilted Analytical SDF Ellipse with Write-On / Wipe-Off Echo",
+    videoUrl: "https://media.mileswaite.net/research/002-tilted-sdf-ellipse.mp4",
+    posterUrl: "https://media.mileswaite.net/research/002-tilted-sdf-ellipse-poster.jpg",
+    videoCaption: "1080×1080 · 60 FPS · 20.0s SEAMLESS 360° · SILENT · 518 KB H.264",
+    overview:
+      "A C#1 (MIDI note 37) triggered 3D-tilted ellipse in TouchDesigner (70° tilt, 18°/s rotation, 0.4 s decay), echoed 0.10 s later by a single concentric inner 180° arc (0.80× scale) that writes on from one end (head = arc × smoothstep 0–0.55) and wipes off from the other (tail = arc × smoothstep 0.30–1.0) over 0.40 s, with rounded Gaussian end-caps and a start angle that advances on each hit. Drawn as a 16-bit (rgba16float) analytical Gaussian SDF at 1280×1280 and mipmap-downsampled to 1080×1080, using an exact ellipse distance written cancellation-free so it stays stable in fp32 when the minor axis is sub-pixel (edge-on). 0 ms GPU at rest (cook-gated ell_sw), ~1.9 ms average while lit at 60 fps on Intel UHD 630.",
+    progression: [
+      {
+        number: "01",
+        title: "3D-Tilted Outer Ellipse (ell_sdf, C#1 / note 37)",
+        content:
+          "Each hit flashes a unit circle tumbling in 3D, seen orthographically: the hinge turns at Ellipserotspeed 18°/s and the tilt swings ±Ellipsetilt 70° through face-on at 0.61× that rate. The flash decays with tau = Ellipsedecay 0.4 s, and the far side dims by up to 45% × |sin tilt| as a depth cue.",
+      },
+      {
+        number: "02",
+        title: "Four Nested Rings → Single Echo Arc",
+        content:
+          "The first pass drew four concentric full inner rings after each hit. The second pass replaced them with one echo arc on an inner ellipse at Ellipsetracescale 0.80× the radius, sharing the same centre and live 3D orientation, starting Ellipsetracedelay 0.10 s after the hit.",
+      },
+      {
+        number: "03",
+        title: "Write-On / Wipe-Off (smoothstep 0–0.55 / 0.30–1.0)",
+        content:
+          "Over Ellipsetracedur 0.40 s the head advances as arc × smoothstep(0, 0.55, p) while the tail chases it as arc × smoothstep(0.30, 1.0, p), so the two meet at the far end and the arc is gone. With these ramps the visible arc peaks at ~140° near p 0.47. Brightness fades in and out on the drawn length, so the arc never starts or ends as a dot.",
+      },
+      {
+        number: "04",
+        title: "Rounded Caps, Advancing Start Angle, fp32-Safe Distance",
+        content:
+          "Arc ends are round Gaussian caps measured as screen-space distance to the end points. Each hit's start angle is the previous start plus the arc plus the golden angle, so repeated hits travel around the ring. The ellipse distance uses a 4-step evolute iteration written cancellation-free, then the same Gaussian edge as the kick line.",
+      },
+    ],
+    measurementColumns: ["Stage", "Timing", "Inner Arc", "Extent", "Notes"],
+    measurements: [
+      {
+        pass: "Main ellipse",
+        resolution: "t = 0",
+        lateralDrift: "—",
+        coreWidth: "Outer ellipse",
+        notes: "70° tilt · 18°/s · 0.4 s decay",
+      },
+      {
+        pass: "Echo delay",
+        resolution: "+0.10 s",
+        lateralDrift: "Not yet drawn",
+        coreWidth: "0.80× scale",
+        notes: "Same centre and 3D orientation",
+      },
+      {
+        pass: "Draw-on",
+        resolution: "~29% of 0.40 s",
+        lateralDrift: "Head advancing",
+        coreWidth: "98° drawn",
+        notes: "Captured echo frame",
+      },
+      {
+        pass: "Mid-sweep",
+        resolution: "~54% of 0.40 s",
+        lateralDrift: "Near widest",
+        coreWidth: "130°",
+        notes: "Visible arc peaks at ~140° near p 0.47",
+      },
+      {
+        pass: "Erasing",
+        resolution: "~83% of 0.40 s",
+        lateralDrift: "Tail chasing head",
+        coreWidth: "26° tail",
+        notes: "Vanishes as head and tail meet",
+      },
+    ],
+    system: {
+      pipeline:
+        "ell_sdf (1280², rgba16float) → ell_down (1080², mipmap) → ell_sw (0 = ell_blank at rest) → sdf_comp → out1",
+      parameters:
+        "Ellipsetilt 70° · Ellipserotspeed 18°/s · Ellipsedecay 0.4 s · Ellipsetracescale 0.8 · Ellipsetracearc 180° · Ellipsetracedelay 0.1 s · Ellipsetracedur 0.4 s",
+      cookTime:
+        "0 ms at rest (ell_sw not cooked) · ell_sdf ~1.9 ms GPU avg (3.5 ms max) + ell_down ~0.8 ms GPU while lit · 60 fps",
       hardware: "TouchDesigner 2025.33550 (Non-Commercial) · Intel UHD 630",
     },
   },
