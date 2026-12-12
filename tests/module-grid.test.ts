@@ -1,5 +1,7 @@
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { DOMParser } from "linkedom";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import ModuleGrid from "../src/components/ModuleGrid.astro";
 import type { Entry } from "../src/lib/types";
@@ -8,6 +10,10 @@ function parse(html: string) {
   const document = new DOMParser().parseFromString(`<!doctype html><html><body>${html}</body></html>`, "text/html");
   for (const node of document.querySelectorAll("script, style")) node.remove();
   return document;
+}
+
+function readComponentSource(componentPath: string): string {
+  return readFileSync(resolve(__dirname, "..", componentPath), "utf-8");
 }
 
 function makeEntry(slug: string, code: string, overrides: Partial<Entry> = {}): Entry {
@@ -89,5 +95,51 @@ describe("ModuleGrid", () => {
     const transitionEl = document.querySelector("[data-transition-name]");
     expect(transitionEl).not.toBeNull();
     expect(transitionEl?.getAttribute("data-transition-name")).toBe("module-test-entry");
+  });
+});
+
+describe("ModuleGrid touch/viewport playback", () => {
+  const componentSource = readComponentSource("src/components/ModuleGrid.astro");
+
+  it("script detects touch devices via (hover: none) media query", () => {
+    expect(componentSource).toContain('matchMedia("(hover: none)")');
+    expect(componentSource).toContain("isTouch");
+  });
+
+  it("script creates touchPlayObserver with 0.6 threshold for viewport playback", () => {
+    expect(componentSource).toContain("touchPlayObserver");
+    expect(componentSource).toContain("threshold: 0.6");
+  });
+
+  it("script respects prefers-reduced-motion by not enabling touch autoplay", () => {
+    expect(componentSource).toContain("prefers-reduced-motion: reduce");
+    expect(componentSource).toContain("reduceMotion");
+    expect(componentSource).toContain("isTouch.matches && !reduceMotion.matches");
+  });
+
+  it("script includes safeReloadAndPlay helper for view transition recovery", () => {
+    expect(componentSource).toContain("needsReload");
+    expect(componentSource).toContain("safeReloadAndPlay");
+    expect(componentSource).toContain("video.error");
+    expect(componentSource).toContain("NETWORK_NO_SOURCE");
+  });
+
+  it("script cleans up touchPlayObserver on astro:before-swap", () => {
+    expect(componentSource).toContain("touchPlayObserver?.disconnect()");
+    expect(componentSource).toContain('addEventListener("astro:before-swap", cleanupTiles)');
+  });
+
+  it("script tracks active touch videos for cleanup", () => {
+    expect(componentSource).toContain("activeTouchVideos");
+    expect(componentSource).toContain("activeTouchVideos.add(video)");
+    expect(componentSource).toContain("activeTouchVideos.delete(video)");
+    expect(componentSource).toContain("activeTouchVideos.clear()");
+  });
+
+  it("script keeps desktop hover/focus behavior unchanged for non-touch devices", () => {
+    expect(componentSource).toContain('addEventListener("pointerenter"');
+    expect(componentSource).toContain('addEventListener("pointerleave"');
+    expect(componentSource).toContain('addEventListener("focus"');
+    expect(componentSource).toContain('addEventListener("blur"');
   });
 });

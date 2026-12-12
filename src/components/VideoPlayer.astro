@@ -114,6 +114,7 @@ const fps = parseFpsFromFormat(entry.specs.format) ?? 30;
     rafId: number | null;
     isDragging: boolean;
     cleanupFns: (() => void)[];
+    errorRecoveryAttempted: boolean;
   }
 
   const playerStates = new WeakMap<HTMLElement, PlayerState>();
@@ -130,6 +131,21 @@ const fps = parseFpsFromFormat(entry.specs.format) ?? 30;
       clientX = rect.left;
     }
     return Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+  }
+
+  function needsReload(video: HTMLVideoElement): boolean {
+    return Boolean(
+      video.error ||
+      video.networkState === HTMLMediaElement.NETWORK_NO_SOURCE ||
+      (video.readyState === HTMLMediaElement.HAVE_NOTHING && video.src),
+    );
+  }
+
+  function safeReloadAndPlay(video: HTMLVideoElement): void {
+    if (needsReload(video)) {
+      video.load();
+    }
+    void video.play().catch(() => undefined);
   }
 
   function cleanupPlayer(container: HTMLElement): void {
@@ -183,7 +199,14 @@ const fps = parseFpsFromFormat(entry.specs.format) ?? 30;
     const prEl = progressEl;
     const hEl = handleEl;
 
-    const state: PlayerState = { video: v, fps, rafId: null, isDragging: false, cleanupFns: [] };
+    const state: PlayerState = {
+      video: v,
+      fps,
+      rafId: null,
+      isDragging: false,
+      cleanupFns: [],
+      errorRecoveryAttempted: false,
+    };
     playerStates.set(container, state);
 
     function updateTime(): void {
@@ -226,9 +249,16 @@ const fps = parseFpsFromFormat(entry.specs.format) ?? 30;
       state.rafId = requestAnimationFrame(rafLoop);
     }
 
+    function handleVideoError(): void {
+      if (state.errorRecoveryAttempted) return;
+      state.errorRecoveryAttempted = true;
+      v.load();
+      void v.play().catch(() => undefined);
+    }
+
     function handlePlay(): void {
       if (v.paused) {
-        void v.play().catch(() => undefined);
+        safeReloadAndPlay(v);
       } else {
         v.pause();
       }
@@ -236,7 +266,7 @@ const fps = parseFpsFromFormat(entry.specs.format) ?? 30;
 
     function handleMute(): void {
       v.muted = !v.muted;
-      if (!v.muted) void v.play().catch(() => undefined);
+      if (!v.muted) safeReloadAndPlay(v);
     }
 
     function handleFull(): void {
@@ -292,6 +322,7 @@ const fps = parseFpsFromFormat(entry.specs.format) ?? 30;
     v.addEventListener("loadedmetadata", updateDuration);
     v.addEventListener("durationchange", updateDuration);
     v.addEventListener("progress", updateBuffered);
+    v.addEventListener("error", handleVideoError, { once: true });
 
     sTrack.addEventListener("mousedown", handleScrubStart);
     sTrack.addEventListener("touchstart", handleScrubStart, { passive: false });
@@ -311,6 +342,7 @@ const fps = parseFpsFromFormat(entry.specs.format) ?? 30;
       () => v.removeEventListener("loadedmetadata", updateDuration),
       () => v.removeEventListener("durationchange", updateDuration),
       () => v.removeEventListener("progress", updateBuffered),
+      () => v.removeEventListener("error", handleVideoError),
       () => sTrack.removeEventListener("mousedown", handleScrubStart),
       () => sTrack.removeEventListener("touchstart", handleScrubStart),
       () => sTrack.removeEventListener("keydown", handleKeydown),
@@ -325,7 +357,7 @@ const fps = parseFpsFromFormat(entry.specs.format) ?? 30;
     if (v.duration) updateDuration();
     state.rafId = requestAnimationFrame(rafLoop);
 
-    void v.play().catch(() => undefined);
+    safeReloadAndPlay(v);
   }
 
   function initAllPlayers(): void {
