@@ -11,6 +11,8 @@ The GitHub check **"Workers Builds: modules-site"** fails on pull-request branch
 | PR #7 head `a10480b` | `72b030ac-d34e-4f23-a83d-29be49446c52` | failure, ~63 s after push |
 | PR #8 head `270d1e4` | `d691c2e5-c52d-4ed1-9b18-dd47c4946556` | failure, ~32 s after push |
 | PR #9 head | `076247f5-9ad7-4c3d-a0cb-b17da855e4c4` | failure |
+| PR #10 (docs only) | `660f0493-006a-4180-9a3c-7acf578906cb` | failure, ~58 s |
+| PR #11 (Phase 1, `workers_dev` / `preview_urls` set to `false`) | `7dc5cad2-92a8-4307-a9e3-14a11ec301ad` | failure, ~66 s |
 | `main` after merging #7 / #8 | `dd95daee-…`, `994c2668-…` | success (58–118 s) |
 
 What is known (Phase 0, 12 Dec 2026):
@@ -19,7 +21,7 @@ What is known (Phase 0, 12 Dec 2026):
 - Locally (Windows 11, Node 24.22.3, wrangler 4.173.1), `npm ci`, `npm run build`, `npx wrangler versions upload --dry-run`, and `npx wrangler deploy --dry-run` all succeed. A dry run does not contact the Cloudflare API, so it cannot catch server-side rejections.
 - The GitHub check output contains only the build ID, not the error.
 - Branch builds run the **non-production branch deploy command** (default `npx wrangler versions upload`). `main` runs the production deploy command (`npx wrangler deploy`). That step is the leading suspect, but this is **not confirmed**.
-- Phase 1 sets `"workers_dev": false` and `"preview_urls": false` in `wrangler.jsonc` to match the dashboard. Until then, both were unset in the file but off in the dashboard. That mismatch matters most for `versions upload`, so this change may fix the check. Confirm with the steps below.
+- Phase 1 sets `"workers_dev": false` and `"preview_urls": false` in `wrangler.jsonc` to match the dashboard. **That did not fix it:** PR #11's branch build still failed. The mismatch is ruled out as the sole cause. A docs-only branch (PR #10) also fails, which again points away from the code and towards the branch build settings or the deploy step.
 
 ## Manual check (Miles)
 
@@ -32,9 +34,7 @@ What is known (Phase 0, 12 Dec 2026):
    - **Non-production branch deploy command** (default: `npx wrangler versions upload`)
    - **Build variables**: names only, never values (for example `NODE_VERSION`)
    - **API token**: whether it is the auto-generated Workers Builds token or a custom one
-4. After the Phase 1 PR is opened, check whether its **Workers Builds** check passes.
-   - **Passes:** the `workers_dev` / `preview_urls` mismatch was the cause. Note this in the PR.
-   - **Fails:** paste the new log into the PR. Do not guess past the log.
+4. Also open build `7dc5cad2-92a8-4307-a9e3-14a11ec301ad` (PR #11, with `workers_dev` / `preview_urls` set to `false`) and paste its log. That build already has the explicit settings, so its error is the one to act on. Do not guess past the log.
 
 ## Decision (12 Dec 2026)
 
