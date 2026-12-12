@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { APIContext, MiddlewareNext } from "astro";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
+import { DOMParser } from "linkedom";
 import { afterAll, describe, expect, it } from "vitest";
 import BaseLayout from "../src/layouts/BaseLayout.astro";
 import {
@@ -46,11 +47,12 @@ function scriptSrc(): string[] {
   return [...(CSP_DIRECTIVES.find(([name]) => name === "script-src")?.[1] ?? [])];
 }
 
-/** Bodies of inline, executable <script> elements (no src, JS type). */
+/** Bodies of inline, executable <script> elements (no src, JS type), as a browser parses them. */
 function inlineScripts(html: string): string[] {
-  return [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
-    .filter(([, attrs = ""]) => !/\bsrc\s*=/i.test(attrs) && !/type\s*=\s*["']?application\/(ld\+)?json/i.test(attrs))
-    .map(([, , body = ""]) => body);
+  const document = new DOMParser().parseFromString(html, "text/html");
+  return [...document.querySelectorAll("script:not([src])")]
+    .filter((script) => !/^application\/(ld\+)?json$/i.test(script.getAttribute("type") ?? ""))
+    .map((script) => script.textContent ?? "");
 }
 
 describe("theme script hash", () => {
@@ -183,6 +185,12 @@ describe("scripts/check-csp.mjs", () => {
 
   it("fails the build on an inline script whose hash is not allowed", () => {
     const result = runOn(`<head><script>${THEME_SCRIPT}</script><script type="module">console.log(1)</script>`);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("not in script-src");
+  });
+
+  it("also catches inline scripts closed with a spaced or uppercase end tag", () => {
+    const result = runOn(`<head><script>${THEME_SCRIPT}</script><SCRIPT>alert(1)</SCRIPT ></head>`);
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("not in script-src");
   });

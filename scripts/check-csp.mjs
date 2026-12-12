@@ -38,7 +38,7 @@ const files = htmlFiles(DIST);
 let inlineCount = 0;
 for (const file of files) {
   const html = readFileSync(file, "utf8");
-  for (const [, attrs, body] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+  for (const [, attrs, body] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\b[^>]*>/gi)) {
     if (/\bsrc\s*=/i.test(attrs)) continue;
     const type = /\btype\s*=\s*["']?([^"'\s>]+)/i.exec(attrs)?.[1]?.toLowerCase();
     if (type && NON_EXECUTABLE_TYPES.has(type)) continue;
