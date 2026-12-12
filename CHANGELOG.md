@@ -35,6 +35,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Replaced the template's Python scaffolding, eval gate, Docker, and Terraform with the Node toolchain. CI now runs lint, typecheck, test, and build; CodeQL scans JavaScript/TypeScript; Dependabot tracks npm.
 
+### Security
+
+- **Headers on every response class:** `src/lib/security-headers.ts` is the single source for `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, and a new `Content-Security-Policy-Report-Only`. The middleware applies them to Worker responses, and the new `public/_headers` applies them to Workers Assets responses (prerendered `/research` pages, `/_astro/*`, favicon), which previously had none. A test keeps both identical (ADR 0002).
+- **CSP (Report-Only, no report endpoint):** `script-src 'self'` plus the SHA-256 of the theme bootstrap, the only inline script. Processed component scripts are no longer inlined into HTML (`vite.build.assetsInlineLimit`), and `npm run build` now runs `scripts/check-csp.mjs`, which fails on any unhashed inline script.
+- **Caching:** `/_astro/*` is `public, max-age=31536000, immutable`; `/favicon.svg` is `public, max-age=86400`; prerendered HTML keeps ETag revalidation.
+- **Workers URLs:** `wrangler.jsonc` sets `workers_dev: false` and `preview_urls: false` explicitly, matching the dashboard. Branch builds stay build-only (`docs/runbooks/workers-builds.md`).
+- ADR 0001 and the `astro` audit-allowlist reason now reflect `<ClientRouter />` and the prerendered `/research` pages; advisories re-checked and still not reachable.
+
 ## [0.1.0] - 2026-11-26
 
 ### Added

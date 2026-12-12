@@ -16,5 +16,11 @@ export default defineConfig({
   session: { driver: "null" },
   vite: {
     plugins: [tailwindcss()],
+    build: {
+      // Never inline processed <script> bundles into HTML: keep them as hashed /_astro/*.js files,
+      // so the only inline script is the theme bootstrap whose hash the CSP pins (ADR 0002).
+      // Returning undefined keeps Vite's default 4 KiB rule for everything else (e.g. CSS).
+      assetsInlineLimit: (filePath) => (filePath.endsWith(".js") ? false : undefined),
+    },
   },
 });

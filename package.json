@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "astro build && node scripts/check-csp.mjs",
     "preview": "wrangler dev",
     "lint": "eslint . && prettier --check \"src/**/*.{astro,ts,css}\" \"tests/**/*.ts\" \"*.{js,mjs,ts,json}\"",
     "format": "prettier --write \"src/**/*.{astro,ts,css}\" \"tests/**/*.ts\" \"*.{js,mjs,ts,json}\"",

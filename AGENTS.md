@@ -42,11 +42,13 @@ Single source of truth for humans and AI agents (including Cursor) working in th
 | `src/lib/` | Typed logic: D1 repository (`entries.ts`), Zod schema (`schema.ts`), constant-time auth (`auth.ts`), handlers, spec-table mapping |
 | `src/components/`, `src/layouts/` | Header, footer, `L / D` toggle, grid, tile, base layout |
 | `src/styles/global.css` | Tailwind v4 entry point, palette variables, hairline utilities |
+| `src/lib/security-headers.ts`, `public/_headers` | Security headers and Report-Only CSP. The middleware applies them to Worker responses; `_headers` repeats them for Workers Assets (prerendered pages, `/_astro/*`). A test keeps the two identical (ADR 0002) |
 | `migrations/` | D1 SQL migrations, applied in order by Wrangler |
 | `tests/` | Vitest. `tests/helpers/d1.ts` runs the real migrations on in-memory SQLite (`node:sqlite`) |
 | `scripts/audit-gate.mjs`, `security/audit-allowlist.json` | Dependency audit gate, with a reason and review date for each accepted advisory |
 | `wrangler.jsonc` | Worker, D1, and (optional) R2 bindings. Placeholders only |
 | `docs/decisions/` | Architecture decision records. Start with `0001-modules-site-architecture.md` |
+| `docs/runbooks/` | Manual steps for Miles (Cloudflare dashboard and zone changes) |
 | `.cursor/rules/` | Cursor rules that summarise this file for scoped globs |
 | `.github/workflows/` | Lint and test (lint, typecheck, test, build), Security (audit gate), CodeQL, release |
 
@@ -65,7 +67,7 @@ npm run dev                      # astro dev with local D1 bindings
 npm run lint                     # ESLint + Prettier
 npm run typecheck                # astro check
 npm test                         # Vitest
-npm run build                    # astro build -> dist/
+npm run build                    # astro build -> dist/, then scripts/check-csp.mjs
 npm run preview                  # wrangler dev against the built worker
 npm run audit:gate               # npm audit (prod) against security/audit-allowlist.json
 npm run check                    # lint + typecheck + test + build
@@ -96,6 +98,7 @@ npm run check                    # lint + typecheck + test + build
 - Every SQL statement is parameterised with `.bind()`. Never interpolate request values into SQL.
 - Small, focused PRs. One concern per PR, with assumptions and out-of-scope items stated.
 - Astro 5 is pinned on purpose (see ADR 0001). Do not bump major versions of `astro`, `@astrojs/*`, or `vite` in a feature PR.
+- Headers and CSP live in `src/lib/security-headers.ts` and `public/_headers`; change both together. The theme bootstrap is the only inline script. Do not add `is:inline` scripts or new origins without updating the CSP (ADR 0002).
 - Docs track behaviour. Update the README, ADRs, CHANGELOG, and this file when behaviour, contracts, or run instructions change.
 - When a Cursor rule and this file conflict, **this file wins**.
 

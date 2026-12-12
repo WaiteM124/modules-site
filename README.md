@@ -76,6 +76,12 @@ npx wrangler deploy
 
 `wrangler.jsonc` keeps a placeholder `database_id`. Do not commit the real one: after editing it locally, run `git update-index --skip-worktree wrangler.jsonc` so the change stays out of commits. The custom domain route (`modules.mileswaite.net`) is created by `wrangler deploy`, provided the `mileswaite.net` zone is on the same Cloudflare account.
 
+## Security headers and caching
+
+Every response carries `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, and a `Content-Security-Policy-Report-Only`. The values live in `src/lib/security-headers.ts`. `src/middleware.ts` applies them to Worker responses, and `public/_headers` repeats them for files served by Workers Assets (prerendered `/research` pages and `/_astro/*`); a test keeps the two in step. `/_astro/*` is cached as immutable. The theme bootstrap in `src/lib/theme-script.ts` is the only inline script: if you edit it, update `THEME_SCRIPT_HASH` and `public/_headers` (the test failure prints the new hash). See [ADR 0002](docs/decisions/0002-security-headers-and-asset-caching.md).
+
+The Worker has no `*.workers.dev` or preview URLs (`workers_dev` and `preview_urls` are `false`). Pull-request builds in Workers Builds are build-only checks; see [docs/runbooks/workers-builds.md](docs/runbooks/workers-builds.md).
+
 ## Repository standards
 
 Created from `WaiteM124/ai-project-template`. See [AGENTS.md](AGENTS.md), [CONTRIBUTING.md](CONTRIBUTING.md), and [SECURITY.md](SECURITY.md).
