@@ -86,23 +86,25 @@ const transitionName = `research-${research.slug}`;
         <h2 class="font-mono text-[0.6875rem] uppercase tracking-[0.12em] text-muted">Measurements</h2>
         <div class="mt-6 overflow-x-auto">
           <table class="w-full min-w-[640px] border-collapse font-mono text-[0.75rem]">
-            <caption class="sr-only">Lateral drift measurements across rendering passes</caption>
+            <caption class="sr-only">
+              {research.measurementColumns ? "Measurements" : "Lateral drift measurements across rendering passes"}
+            </caption>
             <thead>
               <tr class="hairline-b text-left text-muted">
                 <th scope="col" class="py-3 pr-4 font-normal">
-                  Pass
+                  {research.measurementColumns?.[0] ?? "Pass"}
                 </th>
                 <th scope="col" class="py-3 pr-4 font-normal">
-                  Resolution
+                  {research.measurementColumns?.[1] ?? "Resolution"}
                 </th>
                 <th scope="col" class="py-3 pr-4 font-normal">
-                  Lateral Drift (std)
+                  {research.measurementColumns?.[2] ?? "Lateral Drift (std)"}
                 </th>
                 <th scope="col" class="py-3 pr-4 font-normal">
-                  Core Width
+                  {research.measurementColumns?.[3] ?? "Core Width"}
                 </th>
                 <th scope="col" class="py-3 font-normal">
-                  Notes
+                  {research.measurementColumns?.[4] ?? "Notes"}
                 </th>
               </tr>
             </thead>
