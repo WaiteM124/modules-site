@@ -46,9 +46,14 @@ const isSmallCatalogue = entries.length > 0 && entries.length <= 2;
    * Without a poster image, the video's first frame is the still, loaded
    * (metadata only) when the tile nears the viewport. With a poster, the video
    * is fetched only on first hover/focus. Reduced-motion users get stills only.
+   *
+   * On touch devices (hover: none), tiles autoplay when scrolled into view
+   * (around 60% visible) and pause when scrolled out.
+   *
    * Re-initialises cleanly on View Transitions (astro:page-load).
    */
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const isTouch = window.matchMedia("(hover: none)");
 
   function load(video: HTMLVideoElement, preload: "metadata" | "auto"): void {
     const src = video.dataset.src;
@@ -58,11 +63,30 @@ const isSmallCatalogue = entries.length > 0 && entries.length <= 2;
     video.src = video.dataset.hasPoster === "true" ? src : `${src}#t=0.1`;
   }
 
-  let observer: IntersectionObserver | null = null;
+  function needsReload(video: HTMLVideoElement): boolean {
+    return Boolean(
+      video.error ||
+      video.networkState === HTMLMediaElement.NETWORK_NO_SOURCE ||
+      (video.readyState === HTMLMediaElement.HAVE_NOTHING && video.src),
+    );
+  }
+
+  function safeReloadAndPlay(video: HTMLVideoElement): void {
+    if (needsReload(video)) {
+      video.load();
+    }
+    void video.play().catch(() => undefined);
+  }
+
+  let preloadObserver: IntersectionObserver | null = null;
+  let touchPlayObserver: IntersectionObserver | null = null;
   const tileHandlers = new WeakMap<HTMLElement, { start: () => void; stop: () => void }>();
+  const activeTouchVideos = new Set<HTMLVideoElement>();
 
   function cleanupTiles(): void {
-    observer?.disconnect();
+    preloadObserver?.disconnect();
+    touchPlayObserver?.disconnect();
+    activeTouchVideos.clear();
     for (const tile of document.querySelectorAll<HTMLAnchorElement>("[data-tile]")) {
       const handlers = tileHandlers.get(tile);
       if (handlers) {
@@ -78,7 +102,9 @@ const isSmallCatalogue = entries.length > 0 && entries.length <= 2;
   function initTiles(): void {
     cleanupTiles();
 
-    observer =
+    const useTouchBehavior = isTouch.matches && !reduceMotion.matches;
+
+    preloadObserver =
       "IntersectionObserver" in window
         ? new IntersectionObserver(
             (records) => {
@@ -86,35 +112,64 @@ const isSmallCatalogue = entries.length > 0 && entries.length <= 2;
                 if (!record.isIntersecting) continue;
                 const video = record.target.querySelector<HTMLVideoElement>("video[data-src]");
                 if (video && video.dataset.hasPoster !== "true") load(video, "metadata");
-                observer?.unobserve(record.target);
+                preloadObserver?.unobserve(record.target);
               }
             },
             { rootMargin: "200px 0px" },
           )
         : null;
 
+    if (useTouchBehavior && "IntersectionObserver" in window) {
+      touchPlayObserver = new IntersectionObserver(
+        (records) => {
+          for (const record of records) {
+            const video = record.target.querySelector<HTMLVideoElement>("video[data-src]");
+            if (!video) continue;
+
+            if (record.isIntersecting) {
+              load(video, "auto");
+              video.classList.replace("opacity-0", "opacity-100");
+              safeReloadAndPlay(video);
+              activeTouchVideos.add(video);
+            } else {
+              video.pause();
+              if (video.dataset.hasPoster === "true") {
+                video.classList.replace("opacity-100", "opacity-0");
+              }
+              activeTouchVideos.delete(video);
+            }
+          }
+        },
+        { threshold: 0.6 },
+      );
+    }
+
     for (const tile of document.querySelectorAll<HTMLAnchorElement>("[data-tile]")) {
       const video = tile.querySelector<HTMLVideoElement>("video[data-src]");
       if (!video) continue;
-      if (observer) observer.observe(tile);
+      if (preloadObserver) preloadObserver.observe(tile);
       else if (video.dataset.hasPoster !== "true") load(video, "metadata");
 
-      const start = (): void => {
-        if (reduceMotion.matches) return;
-        load(video, "auto");
-        video.classList.replace("opacity-0", "opacity-100");
-        void video.play().catch(() => undefined);
-      };
-      const stop = (): void => {
-        video.pause();
-        if (video.dataset.hasPoster === "true") video.classList.replace("opacity-100", "opacity-0");
-      };
+      if (useTouchBehavior) {
+        touchPlayObserver?.observe(tile);
+      } else {
+        const start = (): void => {
+          if (reduceMotion.matches) return;
+          load(video, "auto");
+          video.classList.replace("opacity-0", "opacity-100");
+          safeReloadAndPlay(video);
+        };
+        const stop = (): void => {
+          video.pause();
+          if (video.dataset.hasPoster === "true") video.classList.replace("opacity-100", "opacity-0");
+        };
 
-      tileHandlers.set(tile, { start, stop });
-      tile.addEventListener("pointerenter", start);
-      tile.addEventListener("pointerleave", stop);
-      tile.addEventListener("focus", start);
-      tile.addEventListener("blur", stop);
+        tileHandlers.set(tile, { start, stop });
+        tile.addEventListener("pointerenter", start);
+        tile.addEventListener("pointerleave", stop);
+        tile.addEventListener("focus", start);
+        tile.addEventListener("blur", stop);
+      }
     }
   }
 

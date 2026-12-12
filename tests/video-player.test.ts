@@ -1,13 +1,18 @@
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { DOMParser } from "linkedom";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import VideoPlayer from "../src/components/VideoPlayer.astro";
 import type { Entry } from "../src/lib/types";
 
 function parse(html: string) {
   const document = new DOMParser().parseFromString(`<!doctype html><html><body>${html}</body></html>`, "text/html");
-  for (const node of document.querySelectorAll("script, style")) node.remove();
   return document;
+}
+
+function readComponentSource(componentPath: string): string {
+  return readFileSync(resolve(__dirname, "..", componentPath), "utf-8");
 }
 
 function makeEntry(overrides: Partial<Entry> = {}): Entry {
@@ -30,7 +35,19 @@ function makeEntry(overrides: Partial<Entry> = {}): Entry {
 
 async function render(component: Parameters<AstroContainer["renderToString"]>[0], props: Record<string, unknown>) {
   const container = await AstroContainer.create();
-  return parse(await container.renderToString(component, { props }));
+  const html = await container.renderToString(component, { props });
+  return parse(html);
+}
+
+function parseWithoutScripts(html: string) {
+  const document = new DOMParser().parseFromString(`<!doctype html><html><body>${html}</body></html>`, "text/html");
+  for (const node of document.querySelectorAll("script, style")) node.remove();
+  return document;
+}
+
+async function renderRaw(component: Parameters<AstroContainer["renderToString"]>[0], props: Record<string, unknown>) {
+  const container = await AstroContainer.create();
+  return await container.renderToString(component, { props });
 }
 
 describe("VideoPlayer", () => {
@@ -48,7 +65,7 @@ describe("VideoPlayer", () => {
   });
 
   it("renders plain-text PLAY button (no icons)", async () => {
-    const document = await render(VideoPlayer, { entry: makeEntry() });
+    const document = parseWithoutScripts(await renderRaw(VideoPlayer, { entry: makeEntry() }));
 
     const playBtn = document.querySelector("[data-player-play]");
     expect(playBtn).not.toBeNull();
@@ -57,7 +74,7 @@ describe("VideoPlayer", () => {
   });
 
   it("renders plain-text MUTE button (no icons)", async () => {
-    const document = await render(VideoPlayer, { entry: makeEntry() });
+    const document = parseWithoutScripts(await renderRaw(VideoPlayer, { entry: makeEntry() }));
 
     const muteBtn = document.querySelector("[data-player-mute]");
     expect(muteBtn).not.toBeNull();
@@ -65,7 +82,7 @@ describe("VideoPlayer", () => {
   });
 
   it("renders plain-text FULL button (no icons)", async () => {
-    const document = await render(VideoPlayer, { entry: makeEntry() });
+    const document = parseWithoutScripts(await renderRaw(VideoPlayer, { entry: makeEntry() }));
 
     const fullBtn = document.querySelector("[data-player-full]");
     expect(fullBtn).not.toBeNull();
@@ -120,5 +137,36 @@ describe("VideoPlayer", () => {
     expect(document.querySelector("[data-player-progress]")).not.toBeNull();
     expect(document.querySelector("[data-player-buffered]")).not.toBeNull();
     expect(document.querySelector("[data-player-handle]")).not.toBeNull();
+  });
+});
+
+describe("VideoPlayer recovery logic", () => {
+  const componentSource = readComponentSource("src/components/VideoPlayer.astro");
+
+  it("script includes needsReload helper for view transition recovery", () => {
+    expect(componentSource).toContain("needsReload");
+    expect(componentSource).toContain("video.error");
+    expect(componentSource).toContain("NETWORK_NO_SOURCE");
+    expect(componentSource).toContain("HAVE_NOTHING");
+  });
+
+  it("script includes safeReloadAndPlay helper", () => {
+    expect(componentSource).toContain("safeReloadAndPlay");
+    expect(componentSource).toContain("video.load()");
+  });
+
+  it("script includes one-shot error handler for automatic recovery", () => {
+    expect(componentSource).toContain("handleVideoError");
+    expect(componentSource).toContain("errorRecoveryAttempted");
+    expect(componentSource).toContain('addEventListener("error", handleVideoError, { once: true })');
+  });
+
+  it("play button handler uses safeReloadAndPlay for error recovery", () => {
+    expect(componentSource).toContain("function handlePlay()");
+    expect(componentSource).toContain("safeReloadAndPlay(v)");
+  });
+
+  it("script cleans up error handler on player cleanup", () => {
+    expect(componentSource).toContain('v.removeEventListener("error", handleVideoError)');
   });
 });
