@@ -33,6 +33,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Repository policy:** the D1 `database_id` in `wrangler.jsonc` is a resource identifier and may be committed (Workers Builds needs it). Secrets, tokens, private keys, and Cloudflare account IDs are still never committed. AGENTS.md, CONTRIBUTING.md, README, threat model, and Cursor rules updated.
+- **Docs:** AGENTS.md, Cursor frontend rule, and ADR 0001 describe the theme toggle as lowercase `l / d`, matching the merged header change.
 - Replaced the template's Python scaffolding, eval gate, Docker, and Terraform with the Node toolchain. CI now runs lint, typecheck, test, and build; CodeQL scans JavaScript/TypeScript; Dependabot tracks npm.
 
 ## [0.1.0] - 2026-11-26

@@ -10,7 +10,7 @@ Canonical detail: `AGENTS.md` → "Design rules".
 
 - Reference: Nonotak Studio. Full-bleed, 2px-gutter grid, uniform 4:5 tiles, no ornamental chrome.
 - Copy is objective and catalogue-like: no hype, slogans, emoji, or decorative icons.
-- Theme toggle is the plain text `L / D` (active = ink + underline, inactive = muted). **Never sun/moon icons or SVGs.** `tests/theme-toggle.test.ts` enforces this.
+- Theme toggle is the plain lowercase text `l / d` (active = ink + underline, inactive = muted). **Never sun/moon icons or SVGs.** `tests/theme-toggle.test.ts` enforces this.
 - Colours only through the palette variables (`bg-canvas`, `bg-surface`, `text-ink`, `text-muted`, `hairline-t`/`hairline-b`). Do not add hex values outside `src/styles/global.css`.
 - Inter for titles/text; `font-mono` (IBM Plex Mono) for codes, dimensions, dates, and spec values.
 - Video: tiles are `muted loop playsinline`, lazily loaded, and only play on hover/focus; honour `prefers-reduced-motion`.

@@ -13,7 +13,7 @@ Single source of truth for humans and AI agents (including Cursor) working in th
 ## Non-negotiable principles
 
 1. **Every change goes through a pull request.** Do not commit or push straight to `main`, including from a local machine. Open a branch, open a PR, and wait for CI to go green.
-2. **No secrets.** Never commit secrets, API tokens, private keys, Cloudflare account IDs, or real D1 database IDs. `wrangler.jsonc` and `.env.example` hold placeholders only. Local secrets go in `.dev.vars` (git-ignored). Production secrets are set with `wrangler secret put`. If a secret is found, remove it from git history and tell the owner which keys to rotate.
+2. **No secrets.** Never commit secrets, API tokens, private keys, or Cloudflare account IDs. Resource identifiers that Workers Builds needs in `wrangler.jsonc` (the D1 `database_id`) may be committed: they are not credentials, and using them requires an authenticated Cloudflare account. `.env.example` holds placeholders only. Local secrets go in `.dev.vars` (git-ignored). Production secrets are set with `wrangler secret put`. If a secret is found, remove it from git history and tell the owner which keys to rotate.
 3. **Never invent metrics or results.** Report only what was actually run and measured. Do not invent specs, dates, frame rates, or durations for entries: use only values Miles supplied.
 4. **Never use client code or data.** Do not copy client material, and do not name client systems or projects in this repository.
 5. **Tests are the spec.** Write tests first or alongside the code. Do not delete, skip, or weaken tests or the audit allowlist solely to make CI pass.
@@ -26,7 +26,7 @@ Single source of truth for humans and AI agents (including Cursor) working in th
 
 - **Reference:** Nonotak Studio. A full-bleed, tight-gutter (`2px`) visual grid where the renders carry the screen. No ornamental chrome.
 - **Tone:** detached, objective, catalogue-like. No hype copy, slogans, emoji, or decorative icons.
-- **Theme toggle:** the plain letters `L / D`. The active letter is ink-coloured and underlined; the other is muted. **Never use sun or moon icons or SVGs.** The theme is stored in `localStorage` under `theme` and applied by the inline `<head>` script before paint. Dark is the default.
+- **Theme toggle:** the plain lowercase letters `l / d`, matching the lowercase header (`miles waite / modules`, `projects`, `research`). The active letter is ink-coloured and underlined; the other is muted. **Never use sun or moon icons or SVGs.** The theme is stored in `localStorage` under `theme` and applied by the inline `<head>` script before paint. Dark is the default.
 - **Palette:** use only the CSS variables in `src/styles/global.css` (`canvas`, `surface`, `ink`, `muted`, `line`), through the Tailwind colours `bg-canvas`, `text-muted`, and so on. Do not add colours.
 - **Type:** Inter for titles and text. IBM Plex Mono for index codes (`001`, `R-001`), dimensions, dates, and spec values.
 - **Grid:** 1 / 2 / 3 columns (mobile / `md` / `lg`), `2px` gaps, uniform 4:5 tiles. A tile shows a still frame at rest and plays a muted loop on hover or focus. Video loads lazily, and users who prefer reduced motion get stills only.
@@ -40,12 +40,12 @@ Single source of truth for humans and AI agents (including Cursor) working in th
 | `src/pages/` | Astro routes: `/`, `/research`, `/modules/[slug]`, `404`, and `api/` endpoints |
 | `src/pages/api/` | Thin route wrappers. All logic is in `src/lib/handlers.ts` |
 | `src/lib/` | Typed logic: D1 repository (`entries.ts`), Zod schema (`schema.ts`), constant-time auth (`auth.ts`), handlers, spec-table mapping |
-| `src/components/`, `src/layouts/` | Header, footer, `L / D` toggle, grid, tile, base layout |
+| `src/components/`, `src/layouts/` | Header, footer, `l / d` toggle, grid, tile, base layout |
 | `src/styles/global.css` | Tailwind v4 entry point, palette variables, hairline utilities |
 | `migrations/` | D1 SQL migrations, applied in order by Wrangler |
 | `tests/` | Vitest. `tests/helpers/d1.ts` runs the real migrations on in-memory SQLite (`node:sqlite`) |
 | `scripts/audit-gate.mjs`, `security/audit-allowlist.json` | Dependency audit gate, with a reason and review date for each accepted advisory |
-| `wrangler.jsonc` | Worker, D1, and (optional) R2 bindings. Placeholders only |
+| `wrangler.jsonc` | Worker, D1, and (optional) R2 bindings. Resource IDs allowed; no secrets or account IDs |
 | `docs/decisions/` | Architecture decision records. Start with `0001-modules-site-architecture.md` |
 | `.cursor/rules/` | Cursor rules that summarise this file for scoped globs |
 | `.github/workflows/` | Lint and test (lint, typecheck, test, build), Security (audit gate), CodeQL, release |

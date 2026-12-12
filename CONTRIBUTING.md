@@ -55,6 +55,6 @@ State assumptions, concurrent work, and follow-ups in the description. Do not de
 
 - Principles in `AGENTS.md` respected (PR flow, no secrets, honest metrics, no client material, fail closed)
 - Tests added or updated and passing; lint, type checks, build, and audit gate clean
-- No secrets, tokens, Cloudflare account IDs, or real D1 database IDs in the change
+- No secrets, tokens, private keys, or Cloudflare account IDs in the change (the D1 `database_id` in `wrangler.jsonc` is a resource identifier and is allowed)
 - Docs and CHANGELOG updated when behaviour or workflow changes
 - Existing CI green on the PR

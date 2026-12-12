@@ -9,7 +9,7 @@
 
 `modules.mileswaite.net` indexes Miles Waite's real-time TouchDesigner audiovisual modules. The site needs to:
 
-- Render a full-bleed video grid and per-module detail pages, with a typographic `L / D` theme toggle and no theme flash.
+- Render a full-bleed video grid and per-module detail pages, with a typographic theme toggle (now lowercase `l / d`) and no theme flash.
 - Read entries from a store that Miles's own tooling can update without a redeploy.
 - Serve video that is already hosted on the public Cloudflare R2 domain `https://media.mileswaite.net`.
 - Let new entries be published over HTTP, safely, from scripts.
@@ -28,7 +28,7 @@ The domain and media already live on Cloudflare.
    - Only `application/json` is accepted (`415`), and the body is capped at 64 KiB (`413`). Astro's `checkOrigin` CSRF guard also stays on.
    - The body is validated with a strict Zod 4 schema (`400`, with unknown keys rejected), then upserted by `slug` with `INSERT … ON CONFLICT(slug) DO UPDATE`. The response is `201` for a new slug and `200` for an update.
 6. **Read API:** `GET /api/modules[?section=project|research]` returns an ordered JSON array (`sort_order`, then `code`). `GET /api/modules/[slug]` returns one entry or `404`. An invalid `section` is `400`.
-7. **Testing:** Vitest under Astro's `getViteConfig`. Route modules are called directly with a stub `APIContext`. D1 is replaced by `tests/helpers/d1.ts`, which runs the **real migration files** against in-memory SQLite (`node:sqlite`). Components are rendered with the Astro Container API, which is how the `L / D` toggle is checked for having no icons.
+7. **Testing:** Vitest under Astro's `getViteConfig`. Route modules are called directly with a stub `APIContext`. D1 is replaced by `tests/helpers/d1.ts`, which runs the **real migration files** against in-memory SQLite (`node:sqlite`). Components are rendered with the Astro Container API, which is how the `l / d` toggle is checked for having no icons.
 8. **Sessions disabled** (`session.driver: "null"`), because the site keeps no per-user state. This stops the adapter from requiring a `SESSION` KV namespace.
 
 ## Alternatives
