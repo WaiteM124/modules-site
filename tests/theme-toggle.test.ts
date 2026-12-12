@@ -24,15 +24,15 @@ async function render(component: Parameters<AstroContainer["renderToString"]>[0]
 }
 
 describe("Theme toggle", () => {
-  it("renders the plain letters L and D as buttons", async () => {
+  it("renders the plain letters l and d as buttons (lowercase)", async () => {
     const document = await render(ThemeToggle);
     const buttons = [...document.querySelectorAll("button")];
 
-    expect(buttons.map((button) => visibleText(button))).toEqual(["L", "D"]);
+    expect(buttons.map((button) => visibleText(button))).toEqual(["l", "d"]);
     expect(buttons[0]?.getAttribute("data-theme-option")).toBe("light");
     expect(buttons[1]?.getAttribute("data-theme-option")).toBe("dark");
     expect(buttons[1]?.getAttribute("aria-pressed")).toBe("true");
-    expect(visibleText(document.body)).toBe("L / D");
+    expect(visibleText(document.body)).toBe("l / d");
   });
 
   it("contains no sun or moon icons, SVGs, or images", async () => {
@@ -46,7 +46,7 @@ describe("Theme toggle", () => {
     expect(document.querySelectorAll(ICON_ELEMENTS)).toHaveLength(0);
     expect(document.body.innerHTML).not.toMatch(ICON_TEXT);
     expect(document.querySelectorAll("[data-theme-option]")).toHaveLength(2);
-    expect(visibleText(document.body)).toBe("Miles Waite / Modules Projects Research L / D");
+    expect(visibleText(document.body)).toBe("miles waite / modules projects research l / d");
   });
 });
 
@@ -57,5 +57,27 @@ describe("Dark mode default", () => {
     const lightButton = document.querySelector('[data-theme-option="light"]');
     expect(darkButton?.getAttribute("aria-pressed")).toBe("true");
     expect(lightButton?.getAttribute("aria-pressed")).toBe("false");
+  });
+});
+
+describe("Header lowercase styling", () => {
+  it("header brand, nav links, and theme toggle use lowercase text without forced uppercase", async () => {
+    const document = await render(Header, { active: "projects" });
+
+    const brandLink = document.querySelector("header a[href='/']");
+    expect(brandLink).toBeTruthy();
+    expect(visibleText(brandLink!)).toBe("miles waite / modules");
+    expect(brandLink?.classList.contains("normal-case")).toBe(true);
+
+    const navLinks = [...document.querySelectorAll("nav a")];
+    expect(navLinks.map((link) => visibleText(link))).toEqual(["projects", "research"]);
+    navLinks.forEach((link) => {
+      expect(link.classList.contains("normal-case")).toBe(true);
+    });
+
+    const themeToggle = document.querySelector(".theme-toggle");
+    expect(themeToggle).toBeTruthy();
+    expect(visibleText(themeToggle!)).toBe("l / d");
+    expect(themeToggle?.classList.contains("normal-case")).toBe(true);
   });
 });
