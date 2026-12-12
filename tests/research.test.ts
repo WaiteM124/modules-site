@@ -218,11 +218,11 @@ describe("Research entry page", () => {
 });
 
 describe("Navigation includes Research link", () => {
-  it("header has Research nav link", async () => {
+  it("header has research nav link (lowercase)", async () => {
     const document = await render(Header, { active: "projects" });
     const researchLink = document.querySelector('a[href="/research"]');
     expect(researchLink).not.toBeNull();
-    expect(researchLink?.textContent).toContain("Research");
+    expect(researchLink?.textContent).toContain("research");
   });
 
   it("header highlights Research when active", async () => {
