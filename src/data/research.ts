@@ -37,6 +37,10 @@ export interface ResearchEntry {
   };
   /** Optional measurements-table headings; defaults to the Research 001 headings. */
   measurementColumns?: [string, string, string, string, string];
+  /** Optional player aspect ratio; defaults to 1:1. */
+  aspectRatio?: string;
+  /** Optional player format string (its fps drives the frame counter); defaults to the 1080x1080 string. */
+  playerFormat?: string;
 }
 
 export const researchEntries: ResearchEntry[] = [
@@ -197,6 +201,86 @@ export const researchEntries: ResearchEntry[] = [
         "Ellipsetilt 70° · Ellipserotspeed 18°/s · Ellipsedecay 0.4 s · Ellipsetracescale 0.8 · Ellipsetracearc 180° · Ellipsetracedelay 0.1 s · Ellipsetracedur 0.4 s",
       cookTime:
         "0 ms at rest (ell_sw not cooked) · ell_sdf ~1.9 ms GPU avg (3.5 ms max) + ell_down ~0.8 ms GPU while lit · 60 fps",
+      hardware: "TouchDesigner 2025.33550 (Non-Commercial) · Intel UHD 630",
+    },
+  },
+  {
+    slug: "003-particle-cloud",
+    code: "R-003",
+    number: "003",
+    date: "2026-12-13",
+    title: "Particle Cloud: Piano-Swell-Driven 128k Curl-Noise Veil",
+    videoUrl: "https://media.mileswaite.net/research/003-particle-cloud.mp4",
+    posterUrl: "https://media.mileswaite.net/research/003-particle-cloud-poster.jpg",
+    videoCaption: "1080×1350 · 4:5 · 60 FPS · 60.0s · 2.0s FADE IN / 2.5s FADE OUT · AUDIO · 87.0 MB H.264",
+    aspectRatio: "4:5",
+    playerFormat: "1080x1350 · 60 fps · 60s",
+    overview:
+      "128k GPU curl-noise particles driven by ambient piano swells in Ableton Live and TouchDesigner. A snaking vertical emitter unrolls into a translucent ice-blue veil; mid-band piano energy shapes turbulence, billowing, and crease luminance at 60 fps. Rendered offline at 1080×1350 from a 60 s excerpt (55–115 s) of piano_swells.wav, with the audio drive reading the same file frame for frame.",
+    progression: [
+      {
+        number: "01",
+        title: "GPU Simulation (sim, rgba32float, 512×256 = 128k)",
+        content:
+          "One pixel per particle in a feedback loop (fb_pos / fb_vel → sim → pos_out / vel_out). Particles respawn on a vertical line (Emitterheight 1.2) and a slow turning wind carries them off it, so the streaks unroll into a curtain. 3D curl noise at scale 0.05 folds the flow (about one fold per 7 s life; a higher scale breaks it into dust), with drift, soft walls and a 0.6/s speed cap.",
+      },
+      {
+        number: "02",
+        title: "Snaking Emitter and Seam-Free Birth",
+        content:
+          "The emitter line snakes slowly (simplex noise along y, ±0.11 in x and z). Each particle is born with a soft scatter (±0.05 x/z, ±0.06 y) already moving with the mean flow, and the vertex shader fades it in over its first 0.4 s of age, so no vertical spawn seam shows.",
+      },
+      {
+        number: "03",
+        title: "Screen-Space Gaussian Dots and Ice Tone Map",
+        content:
+          "Each particle is a screen-space quad shaped to a ~1 px Gaussian (exp(−2.2 r²)), drawn additively with no depth test. Particles carry light, not colour. A tone map applies t = 1 − exp(−light × exposure), Midlift 0.35 and Crease 0.35 (a halo where the blurred density is bright), then a four-stop ice ramp from near-black blue to ice white-blue at Ice tint 0.75. A 540×540 rgba16float blur supplies the local density.",
+      },
+      {
+        number: "04",
+        title: "Piano Swell Envelope and Offline Export",
+        content:
+          "piano_swells.wav is analysed once into per-band levels in dB (10th to 98th percentile). Swell = smoothstep(0.4, 0.95, 0.15 × level + 0.85 × mid), followed with Attack 0.15 s and Release 0.9 s. A swell raises turbulence, flow, emitter width, spread, drift, opacity and a little exposure; quiet passages are a slow, faint mist. The export steps the playhead frame by frame, so 3,600 frames at 60 fps match the audition exactly.",
+      },
+    ],
+    measurementColumns: ["Count", "Render (GPU)", "15 s Average", "Per-Frame GPU", "Notes"],
+    measurements: [
+      {
+        pass: "32k",
+        resolution: "~2.6 ms",
+        lateralDrift: "—",
+        coreWidth: "sim ~0.2 ms",
+        notes: "Tone map ~0.5 ms; calc ~0.4 ms CPU",
+      },
+      {
+        pass: "65k",
+        resolution: "~3–4 ms",
+        lateralDrift: "55.8 fps",
+        coreWidth: "6.8 ms avg / 8.2 p95",
+        notes: "Live default",
+      },
+      {
+        pass: "96k",
+        resolution: "~5.3 ms",
+        lateralDrift: "—",
+        coreWidth: "—",
+        notes: "—",
+      },
+      {
+        pass: "128k",
+        resolution: "5–9.6 ms",
+        lateralDrift: "54.1 fps (lows 36–42)",
+        coreWidth: "9.9 ms avg / 12.0 p95 / 14.3 max",
+        notes: "Used for this export; offline, so not frame-limited",
+      },
+    ],
+    system: {
+      pipeline:
+        "fb_pos / fb_vel → sim (1 px per particle, rgba32float) → pos_out → pts (instanced quads, pts_mat) → render (1080, rgba16float) + crease_blur (540², rgba16float) → tonemap → out1",
+      parameters:
+        "Count 128k · Turbulence 1 · Noisefreq 0.9 · Flowspeed 1 · Emitterwidth 0.04 · Emitterheight 1.2 · Life 7 s · Drift 0.08 · Pointopacity 0.05 · Ice tint 0.75 · Depthfade 0.6 · Exposure 1.2 · Midlift 0.35 · Crease 0.35 · Attack 0.15 s · Release 0.9 s",
+      cookTime:
+        "Live at 128k: render 5–9.6 ms GPU plus crease_blur ~1.0–1.3 ms and tonemap ~0.5 ms, 54.1 fps average over 15 s · exported offline at a locked 60 fps",
       hardware: "TouchDesigner 2025.33550 (Non-Commercial) · Intel UHD 630",
     },
   },

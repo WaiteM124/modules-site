@@ -255,3 +255,44 @@ describe("Research entry uses font-mono for technical content", () => {
     expect(tables.length).toBeGreaterThan(0);
   });
 });
+
+describe("Research 003 entry", () => {
+  const slug = "003-particle-cloud";
+  const route = "/research/003-particle-cloud";
+
+  it("has the expected fields and media URLs", () => {
+    const entry = getResearchEntry(slug);
+    expect(entry).toBeDefined();
+    expect(entry?.code).toBe("R-003");
+    expect(entry?.number).toBe("003");
+    expect(entry?.date).toBe("2026-12-13");
+    expect(entry?.videoUrl).toBe("https://media.mileswaite.net/research/003-particle-cloud.mp4");
+    expect(entry?.posterUrl).toBe("https://media.mileswaite.net/research/003-particle-cloud-poster.jpg");
+    expect(entry?.aspectRatio).toBe("4:5");
+    expect(entry?.progression.length).toBe(4);
+    expect(entry?.measurements.length).toBe(4);
+  });
+
+  it("is listed in the research index", async () => {
+    const document = await renderPage(ResearchIndex, {}, {}, "/research");
+    expect(document.querySelector('a[href="/research/003-particle-cloud"]')).not.toBeNull();
+  });
+
+  it("renders the video, poster, 4:5 player and custom measurement headings", async () => {
+    const document = await renderPage(ResearchEntry, {}, { slug }, route);
+    const video = document.querySelector("video#module-player");
+    expect(video?.getAttribute("src")).toBe("https://media.mileswaite.net/research/003-particle-cloud.mp4");
+    expect(video?.getAttribute("poster")).toBe("https://media.mileswaite.net/research/003-particle-cloud-poster.jpg");
+    expect(document.querySelector('[style*="aspect-ratio: 4 / 5"]')).not.toBeNull();
+    expect(document.body.textContent).toContain("1080×1350 · 4:5 · 60 FPS · 60.0s");
+    expect(document.querySelector("thead")?.textContent).toContain("15 s Average");
+  });
+
+  it("keeps Research 001 and 002 on the 1:1 player", async () => {
+    for (const other of ["001-subpixel-sdf-kick", "002-tilted-sdf-ellipse"]) {
+      const document = await renderPage(ResearchEntry, {}, { slug: other }, `/research/${other}`);
+      expect(document.querySelector('[style*="aspect-ratio: 1 / 1"]')).not.toBeNull();
+      expect(document.querySelector('[style*="aspect-ratio: 4 / 5"]')).toBeNull();
+    }
+  });
+});

@@ -27,9 +27,9 @@ const entryAdapter: Entry = {
   summary: research.overview,
   media_url: research.videoUrl,
   poster_url: research.posterUrl,
-  aspect_ratio: "1:1",
+  aspect_ratio: research.aspectRatio ?? "1:1",
   instagram_url: null,
-  specs: { format: "1080x1080 · 60 fps · 22.5s" },
+  specs: { format: research.playerFormat ?? "1080x1080 · 60 fps · 22.5s" },
   sort_order: parseInt(research.number, 10),
   published_at: research.date,
 };
